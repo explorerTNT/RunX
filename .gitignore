@@ -1,0 +1,27 @@
+# Результаты сборки
+bin/
+obj/
+out/
+publish/
+
+# Пользовательские файлы Visual Studio
+*.user
+*.suo
+.vs/
+
+# Rider
+.idea/
+*.sln.iml
+
+# VS Code: общие настройки храним, остальное игнорируем
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Локальные пакеты NuGet (packages.config)
+packages/
+
+# macOS
+.DS_Store
