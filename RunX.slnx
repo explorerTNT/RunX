@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RunX.Admin/RunX.Admin.csproj" />
+    <Project Path="src/RunX.Contracts/RunX.Contracts.csproj" />
+    <Project Path="src/RunX.Devices/RunX.Devices.csproj" />
+    <Project Path="src/RunX.GameAdapters/RunX.GameAdapters.csproj" />
+    <Project Path="src/RunX.Host/RunX.Host.csproj" />
+    <Project Path="src/RunX.Identity/RunX.Identity.csproj" />
+    <Project Path="src/RunX.Infrastructure/RunX.Infrastructure.csproj" />
+    <Project Path="src/RunX.Matchmaking/RunX.Matchmaking.csproj" />
+    <Project Path="src/RunX.Presence/RunX.Presence.csproj" />
+    <Project Path="src/RunX.Protocol/RunX.Protocol.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RunX.IntegrationTests/RunX.IntegrationTests.csproj" />
+    <Project Path="tests/RunX.ProtocolTests/RunX.ProtocolTests.csproj" />
+    <Project Path="tests/RunX.SecurityTests/RunX.SecurityTests.csproj" />
+    <Project Path="tests/RunX.UnitTests/RunX.UnitTests.csproj" />
+  </Folder>
+</Solution>

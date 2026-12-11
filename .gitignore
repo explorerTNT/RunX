@@ -3,6 +3,23 @@ bin/
 obj/
 out/
 publish/
+TestResults/
+
+# Конфигурация боевых окружений и секреты
+appsettings.Production.json
+appsettings.Staging.json
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.p12
+*.snk
+
+# Логи и дампы
+logs/
+*.log
+*.dmp
 
 # Пользовательские файлы Visual Studio
 *.user
