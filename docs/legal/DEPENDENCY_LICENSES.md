@@ -29,7 +29,7 @@
 | xunit.extensibility.core | 2.9.3 | Apache-2.0 |
 | xunit.extensibility.execution | 2.9.3 | Apache-2.0 |
 
-Для `xunit.abstractions` в метаданных вместо выражения лицензии указана ссылка на `license.txt` проекта xUnit — это лицензия Apache 2.0.
+Для `xunit.abstractions` в метаданных вместо выражения лицензии указана ссылка на `license.txt` проекта xUnit. Эта ссылка ведёт на лицензию Apache 2.0.
 
 ## Примечания
 
