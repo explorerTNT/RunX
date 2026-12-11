@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **Не прикладывайте к отчёту:** личные данные (свои и чужие), IP-адреса, серийные номера, адреса электронной почты, логи с токенами и идентификаторами устройств, дампы, ключи и сертификаты, игровые файлы, прошивки и системные данные.
-        Об уязвимости сообщайте приватно — см. [SECURITY.md](https://github.com/explorerTNT/RUnX/blob/main/SECURITY.md).
+        Об уязвимости сообщайте приватно — см. [SECURITY.md](https://github.com/explorerTNT/RunX/blob/main/SECURITY.md).
   - type: textarea
     id: description
     attributes:

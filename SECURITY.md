@@ -6,7 +6,7 @@
 
 Используйте приватный канал GitHub — кнопку **Report a vulnerability** во вкладке Security репозитория:
 
-https://github.com/explorerTNT/RUnX/security/advisories/new
+https://github.com/explorerTNT/RunX/security/advisories/new
 
 В отчёте укажите:
 
