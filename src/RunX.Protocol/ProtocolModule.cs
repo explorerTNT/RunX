@@ -39,4 +39,25 @@ public static class ProtocolModule
             new RandomConnectionSignatureProvider(),
             new Md5PacketSignatureCalculator());
     }
+
+    /// <summary>
+    /// Создаёт сервер игровых сессий на заданных сервисах. Проверка билета и журнал
+    /// передаются портами явным образом; время по умолчанию системное.
+    /// </summary>
+    public static NexServer CreateServer(
+        ProtocolServices services,
+        NexServerOptions options,
+        ITicketValidator ticketValidator,
+        IProtocolLog log,
+        IProtocolClock? clock = null)
+    {
+        return new NexServer(services, options, ticketValidator, log, clock ?? new SystemProtocolClock());
+    }
+
+    /// <summary>
+    /// Создаёт транспорт WebSocket поверх TLS: приём через TcpListener, SslStream
+    /// и PROXY-протокол по настройкам.
+    /// </summary>
+    public static ITransportServer CreateWebSocketTransport(WebSocketTransportOptions options, IProtocolLog log) =>
+        new WebSocketTransportServer(options, log);
 }

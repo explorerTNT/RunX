@@ -17,4 +17,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RunX.Protocol\RunX.Protocol.csproj" />
+  </ItemGroup>
 </Project>
