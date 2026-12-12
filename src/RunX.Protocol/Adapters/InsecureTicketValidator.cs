@@ -4,10 +4,11 @@ namespace RunX.Protocol.Adapters;
 
 /// <summary>
 /// Проверка билета, которая принимает любой CONNECT и отвечает пустой полезной нагрузкой.
-/// Подходит для стендов и тестов, где проверка не нужна. Установленной личности клиента
-/// она не даёт: для боевого сервера нужен настоящий адаптер проверки.
+/// Установленной личности клиента она не даёт, поэтому доступна только тестовым сборкам
+/// через InternalsVisibleTo и фабрике для точки выдачи билетов, где билета ещё нет.
+/// Защищённая точка использует доменную проверку <c>KerberosTicketValidator</c>.
 /// </summary>
-public sealed class InsecureTicketValidator : ITicketValidator
+internal sealed class InsecureTicketValidator : ITicketValidator
 {
     /// <inheritdoc />
     public ValueTask<TicketValidationResult> ValidateAsync(

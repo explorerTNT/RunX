@@ -18,8 +18,11 @@ internal sealed class FakeTransportConnection : ITransportConnection
     private int _closeCount;
     private bool _closed;
 
+    /// <summary>Адрес удалённой стороны, который сообщает транспорт. По умолчанию неизвестен.</summary>
+    public EndPoint? Address { get; set; }
+
     /// <inheritdoc />
-    public EndPoint? RemoteEndPoint => null;
+    public EndPoint? RemoteEndPoint => Address;
 
     /// <summary>Пакеты, отправленные соединением до закрытия транспорта, в порядке отправки.</summary>
     public IReadOnlyList<byte[]> Sent

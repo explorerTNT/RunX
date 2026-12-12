@@ -1,3 +1,4 @@
+using System.Net;
 using RunX.Protocol.Ports;
 
 namespace RunX.Protocol.Domain;
@@ -53,6 +54,19 @@ public sealed class NexConnection
     /// <summary>Настройки протокола соединения: по ним обработчики собирают ответы.</summary>
     public NexSettings Settings => _server.Services.Settings;
 
+    /// <summary>PID пользователя из билета: ноль, пока рукопожатие не завершено или проверка билета его не называет.</summary>
+    public ulong Pid { get; private set; }
+
+    /// <summary>Адреса станций соединения: их сообщает клиент, читают обработчики других соединений.</summary>
+    public ConnectionStations Stations { get; } = new();
+
+    /// <summary>
+    /// Адрес удалённой стороны транспорта: адрес клиента из PROXY-заголовка, если транспорт принял
+    /// соединение от доверенного прокси, иначе адрес пира. null, если адрес неизвестен.
+    /// </summary>
+    /// <remarks>Адрес относится к потенциально персональным данным: в журнал он попадает только в минимизированном виде.</remarks>
+    public EndPoint? RemoteEndPoint => _transport.RemoteEndPoint;
+
     /// <summary>Причина закрытия. null, пока соединение не закрыто.</summary>
     public NexCloseReason? CloseReason { get; private set; }
 
@@ -98,6 +112,10 @@ public sealed class NexConnection
     /// </summary>
     public Task SendNotificationAsync(ReadOnlyMemory<byte> body, CancellationToken cancellationToken) =>
         SendAsync(token => _outgoing.SendNotificationAsync(body, token), cancellationToken);
+
+    /// <summary>Отправляет подтверждение с тем же типом, фрагментом и номером пакета. Нужно обработчикам нестандартных типов пакетов.</summary>
+    public Task SendAckAsync(PrudpPacket acknowledged, CancellationToken cancellationToken) =>
+        _outgoing.SendAckAsync(acknowledged, cancellationToken);
 
     // Читает транспорт до закрытия и обрабатывает прочитанное строго по порядку.
     internal async Task RunAsync(CancellationToken cancellationToken)
@@ -199,9 +217,10 @@ public sealed class NexConnection
     // Отмечает входящий пакет: отсчёт простоя начинается заново.
     internal void NoteInbound() => _lastInboundAt = _server.Clock.Now;
 
-    // Переводит соединение в установленное состояние после принятого CONNECT.
-    internal void MarkConnected()
+    // Переводит соединение в установленное состояние после принятого CONNECT и запоминает личность из билета.
+    internal void MarkConnected(TicketValidationResult decision)
     {
+        Pid = decision.PrincipalId;
         _lastPingAt = _server.Clock.Now;
         Volatile.Write(ref _state, (int)NexConnectionState.Connected);
         Log(ProtocolLogLevel.Information, "рукопожатие завершено.");

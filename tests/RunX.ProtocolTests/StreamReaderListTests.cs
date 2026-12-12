@@ -80,7 +80,8 @@ public class StreamReaderListTests
     public void ReadList_ChecksCountAgainstSubstreamRemaining()
     {
         // В блобе лежит счётчик 3 и один байт: внутри вложенного потока это порча,
-        // даже если в родительском потоке байт осталось больше.
+        // даже если в родительском потоке байт осталось больше. Ошибка вложенного потока
+        // доходит и до родительского.
         var reader = TestSupport.CreateReader(
             0x05, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04);
 
@@ -89,7 +90,8 @@ public class StreamReaderListTests
 
         Assert.Empty(list);
         Assert.True(substream.HasError);
-        Assert.False(reader.HasError);
+        Assert.True(reader.HasError);
+        Assert.Same(substream.Error, reader.Error);
     }
 
     [Fact]

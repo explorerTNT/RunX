@@ -8,10 +8,14 @@ namespace RunX.ProtocolTests.TestDoubles;
 /// </summary>
 internal sealed class ManualClock : IProtocolClock
 {
+    /// <summary>Начальное календарное время: синтетическая дата, к реальным событиям не привязана.</summary>
+    public static readonly DateTimeOffset StartUtcNow = new(2031, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
     private readonly object _gate = new();
     private readonly List<(TimeSpan Due, TaskCompletionSource Completion)> _delays = [];
     private TaskCompletionSource _registration = CreateSignal();
     private TimeSpan _now = TimeSpan.FromSeconds(1000);
+    private DateTimeOffset _utcNow = StartUtcNow;
 
     /// <inheritdoc />
     public TimeSpan Now
@@ -21,6 +25,18 @@ internal sealed class ManualClock : IProtocolClock
             lock (_gate)
             {
                 return _now;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public DateTimeOffset UtcNow
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _utcNow;
             }
         }
     }
@@ -72,13 +88,17 @@ internal sealed class ManualClock : IProtocolClock
         return completion.Task.WaitAsync(cancellationToken);
     }
 
-    /// <summary>Сдвигает время вперёд и завершает ожидания, срок которых наступил.</summary>
+    /// <summary>
+    /// Сдвигает время вперёд и завершает ожидания, срок которых наступил. Календарное время
+    /// сдвигается на ту же величину.
+    /// </summary>
     public void Advance(TimeSpan delta)
     {
         List<TaskCompletionSource> due = [];
         lock (_gate)
         {
             _now += delta;
+            _utcNow += delta;
             for (var index = _delays.Count - 1; index >= 0; index--)
             {
                 if (_delays[index].Due <= _now)

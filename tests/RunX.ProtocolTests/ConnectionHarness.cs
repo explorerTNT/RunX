@@ -1,3 +1,4 @@
+using System.Net;
 using RunX.Protocol;
 using RunX.Protocol.Domain;
 using RunX.Protocol.Ports;
@@ -12,13 +13,14 @@ namespace RunX.ProtocolTests;
 internal sealed class ConnectionHarness : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
-    private readonly FakeTicketValidator _tickets = new();
+    private readonly FakeTicketValidator? _tickets;
     private readonly Dictionary<uint, FakeTransportConnection> _transports = [];
     private FakeTransportConnection _transport = null!;
     private NexConnection _connection = null!;
     private bool _started;
 
-    public ManualClock Clock { get; } = new();
+    /// <summary>Управляемые часы стенда: заданные извне или собственные.</summary>
+    public ManualClock Clock { get; }
 
     public CapturingLog Log { get; } = new();
 
@@ -31,12 +33,24 @@ internal sealed class ConnectionHarness : IAsyncDisposable
 
     /// <summary>
     /// Создаёт стенд. Без аргумента пауза между фрагментами выключена, чтобы сообщения
-    /// отправлялись без ожидания.
+    /// отправлялись без ожидания. Без <paramref name="ticketValidator"/> работает заглушка
+    /// проверки билетов, иначе заданная проверка: например, настоящая проверка билета.
+    /// Часы можно передать извне, чтобы одна шкала времени досталась и проверке билета.
     /// </summary>
-    public ConnectionHarness(Func<NexServerOptions>? createOptions = null)
+    public ConnectionHarness(
+        Func<NexServerOptions>? createOptions = null,
+        ITicketValidator? ticketValidator = null,
+        ManualClock? clock = null)
     {
         Options = createOptions?.Invoke() ?? new NexServerOptions { FragmentPacing = TimeSpan.Zero };
-        Server = ProtocolModule.CreateServer(TestSupport.Services, Options, _tickets, Log, Clock);
+        Clock = clock ?? new ManualClock();
+        if (ticketValidator is null)
+        {
+            _tickets = new FakeTicketValidator();
+            ticketValidator = _tickets;
+        }
+
+        Server = ProtocolModule.CreateServer(TestSupport.Services, Options, ticketValidator, Log, Clock);
     }
 
     /// <summary>Последний пакет, отправленный последним открытым соединением.</summary>
@@ -57,17 +71,29 @@ internal sealed class ConnectionHarness : IAsyncDisposable
         return parsed.Message!;
     }
 
-    /// <summary>Билеты, дошедшие до проверки.</summary>
-    public IReadOnlyList<byte[]> TicketPayloads => _tickets.Payloads;
+    /// <summary>Билеты, дошедшие до проверки-заглушки.</summary>
+    public IReadOnlyList<byte[]> TicketPayloads => _tickets?.Payloads ?? [];
 
-    /// <summary>Задаёт поведение проверки билетов.</summary>
-    public void OnTicket(Func<ReadOnlyMemory<byte>, ValueTask<TicketValidationResult>> behavior) =>
+    /// <summary>Задаёт поведение проверки билетов-заглушки.</summary>
+    public void OnTicket(Func<ReadOnlyMemory<byte>, ValueTask<TicketValidationResult>> behavior)
+    {
+        if (_tickets is null)
+        {
+            throw new InvalidOperationException("Стенд создан с собственной проверкой билетов.");
+        }
+
         _tickets.Behavior = behavior;
+    }
 
     /// <summary>
     /// Открывает соединение и делает его текущим: транспорт принят сервером, рукопожатие ещё не начато.
     /// </summary>
-    public async Task<NexConnection> OpenAsync()
+    public Task<NexConnection> OpenAsync() => OpenAsync(remoteEndPoint: null);
+
+    /// <summary>
+    /// Открывает соединение с транспортом, который сообщает заданный адрес удалённой стороны.
+    /// </summary>
+    public async Task<NexConnection> OpenAsync(EndPoint? remoteEndPoint)
     {
         if (!_started)
         {
@@ -75,7 +101,7 @@ internal sealed class ConnectionHarness : IAsyncDisposable
             _started = true;
         }
 
-        _transport = new FakeTransportConnection();
+        _transport = new FakeTransportConnection { Address = remoteEndPoint };
         _ = Server.AcceptAsync(_transport, _stop.Token);
         _connection = Server.Connections.Single(connection => !_transports.ContainsKey(connection.Id));
         _transports[_connection.Id] = _transport;
@@ -83,11 +109,15 @@ internal sealed class ConnectionHarness : IAsyncDisposable
     }
 
     /// <summary>Проводит рукопожатие SYN и CONNECT для соединения с заданным билетом.</summary>
-    public async Task ConnectAsync(NexConnection connection, byte[]? ticket = null, string accessKey = TestSupport.AccessKey)
+    public async Task ConnectAsync(
+        NexConnection connection,
+        byte[]? ticket = null,
+        string accessKey = TestSupport.AccessKey,
+        PrudpFlags flags = PrudpFlags.NeedAck)
     {
         await SendToAsync(connection, PrudpTestData.Syn());
         var synAck = SentOf(connection)[^1];
-        await SendToAsync(connection, PrudpTestData.Connect(accessKey, synAck.ConnectionSignature, ticket ?? []));
+        await SendToAsync(connection, PrudpTestData.Connect(accessKey, synAck.ConnectionSignature, ticket ?? [], flags));
     }
 
     /// <summary>Открывает соединение, проводит рукопожатие и возвращает установленное соединение.</summary>

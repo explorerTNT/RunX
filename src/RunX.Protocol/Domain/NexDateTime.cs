@@ -54,4 +54,35 @@ public readonly record struct NexDateTime(ulong Value)
         var now = DateTime.UtcNow;
         return FromCalendar(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
     }
+
+    /// <summary>Создаёт отметку из календарного времени с точностью до секунды.</summary>
+    public static NexDateTime FromUniversalTime(DateTimeOffset value)
+    {
+        var utc = value.UtcDateTime;
+        return FromCalendar(utc.Year, utc.Month, utc.Day, utc.Hour, utc.Minute, utc.Second);
+    }
+
+    /// <summary>
+    /// Возвращает отметку как время UTC с точностью до секунды. false, если поля задают
+    /// несуществующую дату, например месяц 15 или год за пределами календаря.
+    /// </summary>
+    public bool TryToUniversalTime(out DateTimeOffset value)
+    {
+        if (Year is < 1 or > 9999)
+        {
+            value = default;
+            return false;
+        }
+
+        try
+        {
+            value = new DateTimeOffset((int)Year, Month, Day, Hour, Minute, Second, TimeSpan.Zero);
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            value = default;
+            return false;
+        }
+    }
 }

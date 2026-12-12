@@ -20,7 +20,9 @@ public sealed class ProtocolServices
         IRmcEncoder rmcEncoder,
         IRmcDecoder rmcDecoder,
         IConnectionSignatureProvider connectionSignatures,
-        IPacketSignatureCalculator packetSignatures)
+        IPacketSignatureCalculator packetSignatures,
+        ISecureRandom secureRandom,
+        IKerberosCrypto kerberos)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(streams);
@@ -30,6 +32,8 @@ public sealed class ProtocolServices
         ArgumentNullException.ThrowIfNull(rmcDecoder);
         ArgumentNullException.ThrowIfNull(connectionSignatures);
         ArgumentNullException.ThrowIfNull(packetSignatures);
+        ArgumentNullException.ThrowIfNull(secureRandom);
+        ArgumentNullException.ThrowIfNull(kerberos);
 
         Settings = settings;
         Streams = streams;
@@ -39,6 +43,8 @@ public sealed class ProtocolServices
         RmcDecoder = rmcDecoder;
         ConnectionSignatures = connectionSignatures;
         PacketSignatures = packetSignatures;
+        SecureRandom = secureRandom;
+        Kerberos = kerberos;
     }
 
     /// <summary>Настройки, с которыми работают сервисы набора.</summary>
@@ -64,4 +70,10 @@ public sealed class ProtocolServices
 
     /// <summary>Вычислитель подписи пакета.</summary>
     public IPacketSignatureCalculator PacketSignatures { get; }
+
+    /// <summary>Источник случайных байт для ключей сессий и билетов.</summary>
+    public ISecureRandom SecureRandom { get; }
+
+    /// <summary>Криптография билетов.</summary>
+    public IKerberosCrypto Kerberos { get; }
 }

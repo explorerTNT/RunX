@@ -3,12 +3,14 @@ using System.Security.Cryptography.X509Certificates;
 using RunX.Protocol;
 using RunX.Protocol.Adapters;
 using RunX.Protocol.Domain;
+using RunX.Protocol.Ports;
 
 namespace RunX.IntegrationTests.Support;
 
 /// <summary>
 /// Стенд сквозных тестов: настоящий транспорт WebSocket поверх TLS с самоподписанным
 /// сертификатом и настоящий сервер соединений. Слушает свободный порт на loopback.
+/// Проверку билета, часы и обработчики задает вызывающий код.
 /// </summary>
 internal sealed class IntegrationHarness : IAsyncDisposable
 {
@@ -17,11 +19,16 @@ internal sealed class IntegrationHarness : IAsyncDisposable
     private IntegrationHarness(
         NexServerOptions serverOptions,
         ProxyProtocolOptions proxyProtocol,
-        TimeSpan handshakeTimeout)
+        TimeSpan handshakeTimeout,
+        Func<ProtocolServices, IProtocolClock, ITicketValidator>? createTicketValidator,
+        Action<NexServer, ProtocolServices, IProtocolClock, IProtocolLog>? configure,
+        IProtocolClock clock)
     {
         Services = ProtocolModule.CreateServices(NexSettings.CreateSwitchProfile(PrudpTestClient.AccessKey, 40000));
         Certificate = TestCertificates.Create();
-        Server = ProtocolModule.CreateServer(Services, serverOptions, new InsecureTicketValidator(), Log);
+        Server = ProtocolModule.CreateServer(
+            Services, serverOptions, createTicketValidator?.Invoke(Services, clock) ?? new InsecureTicketValidator(), Log, clock);
+        configure?.Invoke(Server, Services, clock, Log);
         Transport = (WebSocketTransportServer)ProtocolModule.CreateWebSocketTransport(
             new WebSocketTransportOptions
             {
@@ -53,17 +60,25 @@ internal sealed class IntegrationHarness : IAsyncDisposable
 
     /// <summary>
     /// Запускает стенд. Без настроек пауза между фрагментами выключена, чтобы ответы
-    /// приходили без ожидания.
+    /// приходили без ожидания. Без <paramref name="createTicketValidator"/> работает проверка,
+    /// которая принимает всё. <paramref name="configure"/> регистрирует обработчики сервера.
     /// </summary>
     public static async Task<IntegrationHarness> StartAsync(
         Func<NexServerOptions>? createServerOptions = null,
         ProxyProtocolOptions? proxyProtocol = null,
-        TimeSpan? handshakeTimeout = null)
+        TimeSpan? handshakeTimeout = null,
+        Func<ProtocolServices, IProtocolClock, ITicketValidator>? createTicketValidator = null,
+        Action<NexServer, ProtocolServices, IProtocolClock, IProtocolLog>? configure = null,
+        IProtocolClock? clock = null)
     {
+        var effectiveClock = clock ?? new SystemProtocolClock();
         var harness = new IntegrationHarness(
             createServerOptions?.Invoke() ?? new NexServerOptions { FragmentPacing = TimeSpan.Zero },
             proxyProtocol ?? new ProxyProtocolOptions(),
-            handshakeTimeout ?? TimeSpan.FromSeconds(5));
+            handshakeTimeout ?? TimeSpan.FromSeconds(5),
+            createTicketValidator,
+            configure,
+            effectiveClock);
 
         await harness.Server.StartAsync(harness._stop.Token);
         await harness.Transport.StartAsync(harness.Server.AcceptAsync, harness._stop.Token);

@@ -8,11 +8,17 @@ namespace RunX.Protocol.Adapters;
 /// <summary>
 /// Двоичный читатель потока NEX: значения читаются из памяти в порядке little-endian.
 /// </summary>
-/// <remarks>Не потокобезопасен: один читатель на один поток данных.</remarks>
+/// <remarks>
+/// Не потокобезопасен: один читатель на один поток данных.
+/// Вложенный читатель держит ссылку на родительский: его ошибка чтения поднимается по цепочке
+/// родительских потоков до корневого, где её видит код, начавший разбор.
+/// </remarks>
 public sealed class BinaryStreamReader : IStreamReader
 {
     private readonly ReadOnlyMemory<byte> _data;
+    private readonly BinaryStreamReader? _parent;
     private int _position;
+    private int _depth;
     private EndOfStreamException? _error;
 
     /// <summary>
@@ -20,11 +26,19 @@ public sealed class BinaryStreamReader : IStreamReader
     /// Байты не копируются: возвращаемые чтением буферы ссылаются на исходные данные, менять их нельзя.
     /// </summary>
     public BinaryStreamReader(ReadOnlyMemory<byte> data, NexSettings settings)
+        : this(data, settings, parent: null)
+    {
+    }
+
+    // Создаёт поток на один уровень вложенности глубже родительского. У корневого потока родителя нет.
+    private BinaryStreamReader(ReadOnlyMemory<byte> data, NexSettings settings, BinaryStreamReader? parent)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         Settings = settings;
         _data = data;
+        _parent = parent;
+        _depth = parent is null ? 0 : parent._depth + 1;
     }
 
     /// <inheritdoc />
@@ -52,8 +66,8 @@ public sealed class BinaryStreamReader : IStreamReader
         {
             if (_error is null && count != 0)
             {
-                _error = new EndOfStreamException(
-                    $"Обрыв потока: запрошено {count} байт, доступно {Remaining} (позиция {_position}).");
+                Fail(new EndOfStreamException(
+                    $"Обрыв {StreamName}: запрошено {count} байт, доступно {Remaining} (позиция {_position})."));
             }
 
             return ReadOnlyMemory<byte>.Empty;
@@ -156,7 +170,7 @@ public sealed class BinaryStreamReader : IStreamReader
     public StationUrl ReadStationUrl() => StationUrl.Parse(ReadString());
 
     /// <inheritdoc />
-    public IStreamReader ReadSubstream() => new BinaryStreamReader(ReadBuffer(), Settings);
+    public IStreamReader ReadSubstream() => new BinaryStreamReader(ReadBuffer(), Settings, this);
 
     /// <inheritdoc />
     public void ReadStructure(IStructure structure)
@@ -257,6 +271,23 @@ public sealed class BinaryStreamReader : IStreamReader
         return (name, ReadBuffer());
     }
 
-    // Запоминает только первую ошибку: последующие не заменяют её.
-    private void SetEndOfStreamError(string message) => _error ??= new EndOfStreamException(message);
+    // Название потока в тексте ошибки: по нему видно, что обрыв случился во вложенном потоке.
+    private string StreamName => _depth == 0 ? "потока" : "вложенного потока";
+
+    // Запоминает только первую ошибку. Для вложенного потока текст дополняется пометкой.
+    private void SetEndOfStreamError(string message) =>
+        Fail(new EndOfStreamException(_depth == 0 ? message : $"Вложенный поток: {message}"));
+
+    // Запоминает первую ошибку и передаёт тот же объект ошибки родительскому потоку,
+    // пока не дойдёт до корня: один объект на всю цепочку.
+    private void Fail(EndOfStreamException error)
+    {
+        if (_error is not null)
+        {
+            return;
+        }
+
+        _error = error;
+        _parent?.Fail(error);
+    }
 }

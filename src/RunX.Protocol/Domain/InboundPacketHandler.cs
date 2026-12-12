@@ -103,8 +103,8 @@ internal sealed class InboundPacketHandler
                 return HandleDisconnectAsync(packet, cancellationToken);
 
             default:
-                // Нестандартный тип пакета не обрабатывается.
-                return Task.CompletedTask;
+                // Нестандартный тип пакета передаётся зарегистрированному обработчику, а без него игнорируется.
+                return HandleCustomAsync(packet, cancellationToken);
         }
     }
 
@@ -142,7 +142,7 @@ internal sealed class InboundPacketHandler
         }
 
         await _connection.Outgoing.SendPacketAsync(_handshake.CreateConnectAck(decision.Response), cancellationToken);
-        _connection.MarkConnected();
+        _connection.MarkConnected(decision);
     }
 
     private async Task<TicketValidationResult?> ValidateTicketAsync(
@@ -167,11 +167,38 @@ internal sealed class InboundPacketHandler
 
         if (!decision.IsAccepted)
         {
-            _connection.Log(ProtocolLogLevel.Warning, "CONNECT отклонён: билет не принят.");
+            // Причину отказа называет проверка билета: в ней нет ключей и данных запроса.
+            var reason = decision.Reason.Length == 0 ? "билет не принят" : decision.Reason;
+            _connection.Log(ProtocolLogLevel.Warning, $"CONNECT отклонён: {reason}.");
             return null;
         }
 
         return decision;
+    }
+
+    // Передаёт нестандартный пакет пользовательскому обработчику. Исключение обработчика
+    // журналируется без данных пакета и соединение продолжает работать.
+    private async Task HandleCustomAsync(PrudpPacket packet, CancellationToken cancellationToken)
+    {
+        if (!_connection.Server.CustomPackets.TryGet((byte)packet.Type, out var handler))
+        {
+            return;
+        }
+
+        try
+        {
+            await handler.HandleAsync(_connection, packet, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _connection.Log(
+                ProtocolLogLevel.Warning,
+                $"обработчик пакета типа {(byte)packet.Type} выбросил исключение {ex.GetType().Name}.");
+        }
     }
 
     private async Task HandleDataAsync(PrudpPacket packet, CancellationToken cancellationToken)

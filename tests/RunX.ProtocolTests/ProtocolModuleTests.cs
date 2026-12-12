@@ -27,6 +27,8 @@ public class ProtocolModuleTests
         Assert.NotNull(services.RmcDecoder);
         Assert.NotNull(services.ConnectionSignatures);
         Assert.NotNull(services.PacketSignatures);
+        Assert.NotNull(services.SecureRandom);
+        Assert.NotNull(services.Kerberos);
     }
 
     [Fact]
@@ -114,7 +116,9 @@ public class ProtocolModuleTests
             services.RmcEncoder,
             services.RmcDecoder,
             services.ConnectionSignatures,
-            services.PacketSignatures);
+            services.PacketSignatures,
+            services.SecureRandom,
+            services.Kerberos);
 
         // Кодировщик заменён: потребитель работает через тот же интерфейс.
         Assert.Equal(MarkerPacketEncoder.Marker, custom.PacketEncoder.Encode(new PrudpPacket()));
@@ -147,6 +151,18 @@ public class ProtocolModuleTests
         Assert.Throws<ArgumentNullException>(
             () => new ProtocolServices(
                 services.Settings, services.Streams, null!, services.PacketDecoder, services.RmcEncoder,
-                services.RmcDecoder, services.ConnectionSignatures, services.PacketSignatures));
+                services.RmcDecoder, services.ConnectionSignatures, services.PacketSignatures, services.SecureRandom,
+                services.Kerberos));
+
+        Assert.Throws<ArgumentNullException>(
+            () => new ProtocolServices(
+                services.Settings, services.Streams, services.PacketEncoder, services.PacketDecoder, services.RmcEncoder,
+                services.RmcDecoder, services.ConnectionSignatures, services.PacketSignatures, null!, services.Kerberos));
+
+        Assert.Throws<ArgumentNullException>(
+            () => new ProtocolServices(
+                services.Settings, services.Streams, services.PacketEncoder, services.PacketDecoder, services.RmcEncoder,
+                services.RmcDecoder, services.ConnectionSignatures, services.PacketSignatures, services.SecureRandom,
+                null!));
     }
 }

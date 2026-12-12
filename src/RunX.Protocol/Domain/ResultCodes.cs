@@ -6,8 +6,17 @@ namespace RunX.Protocol.Domain;
 /// </summary>
 public static class ResultCodes
 {
-    /// <summary>Неизвестный код базового протокола.</summary>
+    /// <summary>
+    /// Неизвестный код базового протокола. Тем же числом без бита ошибки записывается успех,
+    /// поэтому при ответе без бита ошибки используется <see cref="CoreSuccess"/>.
+    /// </summary>
     public const uint CoreUnknown = 0x00010001;
+
+    /// <summary>
+    /// Успех: код результата без бита ошибки. Совпадает числом с <see cref="CoreUnknown"/>:
+    /// значения различает только старший бит (<see cref="NexResult.ErrorMask"/>).
+    /// </summary>
+    public const uint CoreSuccess = 0x00010001;
 
     /// <summary>Метод не реализован.</summary>
     public const uint CoreNotImplemented = 0x00010002;

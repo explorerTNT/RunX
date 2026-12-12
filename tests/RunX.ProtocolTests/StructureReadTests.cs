@@ -94,11 +94,11 @@ public class StructureReadTests
     }
 
     [Fact]
-    public void ReadStructure_TruncatedLevelBody_KeepsErrorInsideSubstream()
+    public void ReadStructure_TruncatedLevelBody_ErrorReachesRootReader()
     {
         // Уровень 1 объявляет тело 4 байта, хотя его поля (u32 и строка) занимают больше:
-        // вложенный поток читает Number и получает пустую строку для Name, ошибка остаётся локальной.
-        // Уровень 2 объявлен корректно и читается полностью.
+        // вложенный поток читает Number, а на строке обрывается. Ошибка доходит до корневого
+        // потока, и следующие уровни уже не читаются.
         var reader = TestSupport.CreateReader(
             0x00,
             0x04, 0x00, 0x00, 0x00,
@@ -114,12 +114,37 @@ public class StructureReadTests
 
         Assert.Equal(1u, record.Number);
         Assert.Equal(string.Empty, record.Name);
-        Assert.Equal(3ul, record.Owner);
-        Assert.True(record.Active);
+        Assert.True(reader.HasError);
+        Assert.Contains("вложенного потока", reader.Error!.Message, StringComparison.Ordinal);
 
-        // Рамки прочитаны полностью: родительский поток без ошибки и стоит на следующем байте.
-        Assert.False(reader.HasError);
-        Assert.Equal(0x7F, reader.ReadU8());
+        // После ошибки чтение корня возвращает нули, второй уровень не читается.
+        Assert.Equal(0ul, record.Owner);
+        Assert.False(record.Active);
+        Assert.Equal(0, reader.ReadU8());
+    }
+
+    [Fact]
+    public void ReadStructure_TruncatedSecondLevel_AlsoReachesRootReader()
+    {
+        // Уровень 1 корректен (число 1 и строка «ab»), а тело уровня 2 объявлено на 1 байт,
+        // хотя его поля занимают 9.
+        var reader = TestSupport.CreateReader(
+            0x00,
+            0x09, 0x00, 0x00, 0x00,
+            0x01, 0x00, 0x00, 0x00,
+            0x03, 0x00, 0x61, 0x62, 0x00,
+            0x02,
+            0x01, 0x00, 0x00, 0x00,
+            0x03);
+        var record = new DerivedRecord();
+
+        reader.ReadStructure(record);
+
+        Assert.Equal(1u, record.Number);
+        Assert.Equal("ab", record.Name);
+        Assert.Equal(0ul, record.Owner);
+        Assert.True(reader.HasError);
+        Assert.Contains("вложенного потока", reader.Error!.Message, StringComparison.Ordinal);
     }
 
     [Fact]

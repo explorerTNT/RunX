@@ -40,7 +40,7 @@ public class StreamReaderSubstreamTests
     }
 
     [Fact]
-    public void ReadSubstream_ErrorInsideSubstream_StaysLocal()
+    public void ReadSubstream_ErrorInsideSubstream_ReachesParent()
     {
         // В блобе только 1 байт, а вложенный поток пытается прочитать u32.
         var reader = TestSupport.CreateReader(0x01, 0x00, 0x00, 0x00, 0xAA, 0x7F);
@@ -50,9 +50,56 @@ public class StreamReaderSubstreamTests
         Assert.Equal(0u, substream.ReadU32());
         Assert.True(substream.HasError);
 
-        // Ошибка остаётся локальной: родительский поток блоб прочитал и продолжает работу.
-        Assert.False(reader.HasError);
-        Assert.Equal(0x7F, reader.ReadU8());
+        // Ошибка видна и в родительском потоке: до корня доходит тот же объект ошибки.
+        Assert.True(reader.HasError);
+        Assert.Same(substream.Error, reader.Error);
+        Assert.Contains("вложенного потока", reader.Error!.Message, StringComparison.Ordinal);
+
+        // После ошибки родительский поток тоже перестаёт читать: порча не остаётся незамеченной.
+        Assert.Equal(0, reader.ReadU8());
+        Assert.Equal(1, reader.Remaining);
+        Assert.Same(substream.Error, reader.Error);
+    }
+
+    [Fact]
+    public void ReadSubstream_ErrorTwoLevelsDown_ReachesRootAndMiddle()
+    {
+        // Внешний блоб длины 5 содержит внутренний блоб длины 1 с байтом 0x42 и ещё три байта.
+        var reader = TestSupport.CreateReader(
+            0x05, 0x00, 0x00, 0x00,
+            0x01, 0x00, 0x00, 0x00, 0x42,
+            0x24, 0x25, 0x26);
+
+        var outer = reader.ReadSubstream();
+        var inner = outer.ReadSubstream();
+
+        Assert.Equal(0u, inner.ReadU32());
+        Assert.True(inner.HasError);
+
+        // Ошибка самого глубокого потока видна на всех уровнях до корня.
+        Assert.True(outer.HasError);
+        Assert.True(reader.HasError);
+        Assert.Same(inner.Error, outer.Error);
+        Assert.Same(inner.Error, reader.Error);
+
+        // Курсоры родительских потоков остаются за прочитанными блобами.
+        Assert.Equal(0, outer.Remaining);
+        Assert.Equal(3, reader.Remaining);
+    }
+
+    [Fact]
+    public void ReadSubstream_FirstErrorIsKept()
+    {
+        // Ошибка вложенного потока приходит раньше, чем родительский поток наткнулся бы на обрыв.
+        var reader = TestSupport.CreateReader(0x01, 0x00, 0x00, 0x00, 0xAA);
+
+        var substream = reader.ReadSubstream();
+        var nested = substream.ReadU64();
+        _ = reader.ReadU32();
+
+        Assert.True(reader.HasError);
+        Assert.Contains("вложенного потока", reader.Error!.Message, StringComparison.Ordinal);
+        Assert.Equal(0ul, nested);
     }
 
     [Fact]

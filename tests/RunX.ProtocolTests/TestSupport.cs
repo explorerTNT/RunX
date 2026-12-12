@@ -61,6 +61,9 @@ internal static class TestSupport
     /// <summary>Создаёт читатель профиля Switch над заданными байтами.</summary>
     public static IStreamReader CreateReader(params byte[] data) => Services.Streams.CreateReader(data, SwitchSettings);
 
+    /// <summary>Создаёт читатель профиля Switch над заданными байтами.</summary>
+    public static IStreamReader CreateReader(ReadOnlyMemory<byte> data) => Services.Streams.CreateReader(data, SwitchSettings);
+
     /// <summary>Собирает байты в массив: удобная запись ожидаемых последовательностей.</summary>
     public static byte[] Bytes(params byte[] bytes) => bytes;
 

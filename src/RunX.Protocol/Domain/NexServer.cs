@@ -22,6 +22,8 @@ public sealed class NexServer : IAsyncDisposable
     private readonly IProtocolClock _clock;
     private readonly ConnectionRegistry _registry;
     private readonly RmcDispatcher _dispatcher;
+    private readonly MaintenanceLoop _maintenance;
+    private readonly CustomPacketRegistry _customPackets = new();
     private Task? _maintenanceLoop;
     private CancellationTokenSource? _maintenanceCts;
     private bool _disposed;
@@ -51,6 +53,7 @@ public sealed class NexServer : IAsyncDisposable
         _clock = clock;
         _registry = new ConnectionRegistry(options.MaxConnections);
         _dispatcher = new RmcDispatcher(this);
+        _maintenance = new MaintenanceLoop(_registry, options, clock, log);
     }
 
     /// <summary>Хук установленного соединения: вызывается один раз после принятого CONNECT.</summary>
@@ -82,8 +85,18 @@ public sealed class NexServer : IAsyncDisposable
 
     internal IProtocolClock Clock => _clock;
 
+    internal CustomPacketRegistry CustomPackets => _customPackets;
+
     /// <summary>Регистрирует обработчик запросов протокола с заданным номером, заменяя прежний.</summary>
     public void RegisterHandler(ushort protocol, IRmcHandler handler) => _dispatcher.Register(protocol, handler);
+
+    /// <summary>
+    /// Регистрирует обработчик нестандартного типа пакета, заменяя прежний. Нужен для типов
+    /// вне SYN, CONNECT, DATA, PING и DISCONNECT, которые ядро само не понимает.
+    /// </summary>
+    /// <exception cref="ArgumentException">Тип пакета обрабатывается ядром.</exception>
+    public void RegisterCustomPacketHandler(byte packetType, ICustomPacketHandler handler) =>
+        _customPackets.Register(packetType, handler);
 
     /// <summary>Ищет соединение по номеру.</summary>
     public bool TryGetConnection(uint id, [NotNullWhen(true)] out NexConnection? connection) =>
@@ -120,7 +133,7 @@ public sealed class NexServer : IAsyncDisposable
 
             var maintenanceCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _maintenanceCts = maintenanceCts;
-            _maintenanceLoop = Task.Run(() => RunMaintenanceAsync(maintenanceCts.Token));
+            _maintenanceLoop = Task.Run(() => _maintenance.RunAsync(maintenanceCts.Token));
         }
 
         return Task.CompletedTask;
@@ -201,41 +214,6 @@ public sealed class NexServer : IAsyncDisposable
 
         _disposed = true;
         await StopAsync(CancellationToken.None);
-    }
-
-    // Обходит соединения по интервалу: таймауты, ретрансмиссия и серверный PING.
-    private async Task RunMaintenanceAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                await _clock.DelayAsync(_options.MaintenanceInterval, cancellationToken);
-                var now = _clock.Now;
-
-                foreach (var connection in _registry.Snapshot())
-                {
-                    try
-                    {
-                        await connection.CheckTimersAsync(now);
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex)
-                    {
-                        _log.Write(
-                            ProtocolLogLevel.Error,
-                            $"Ошибка обслуживания соединения {connection.Id}: {ex.GetType().Name}.");
-                    }
-                }
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Сервер останавливается: обход заканчивается.
-        }
     }
 
     internal Task DispatchRmcAsync(
