@@ -1,0 +1,32 @@
+# Проект RunX: обратный прокси с автоматическим сертификатом.
+# Запуск: docker compose up -d. Остановка: docker compose down.
+# Домен задаётся в файле .env рядом с этим файлом; .env в репозиторий не попадает.
+name: runx
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - runx
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  runx:
+    name: runx
+
+volumes:
+  caddy_data:
+  caddy_config:

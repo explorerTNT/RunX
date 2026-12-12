@@ -1,0 +1,17 @@
+# Обратный прокси RunX.
+# Домен задаётся переменной RUNX_DOMAIN в файле .env рядом с этим файлом.
+# Сертификат выпускается и продлевается автоматически.
+{$RUNX_DOMAIN} {
+	encode zstd gzip
+
+	# Проверка здоровья: пока отвечает сам прокси.
+	handle /health {
+		header Content-Type text/plain
+		respond "ok" 200
+	}
+
+	# Пока сервисов RunX нет, остальное отвечает 404.
+	handle {
+		respond 404
+	}
+}
