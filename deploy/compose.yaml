@@ -36,6 +36,9 @@ services:
       # Учётные записи администраторов: имя и хеш пароля из .env. Сам пароль на сервере не хранится.
       Admin__Administrators__0__Name: ${RUNX_ADMIN_NAME:?Задайте RUNX_ADMIN_NAME в .env}
       Admin__Administrators__0__PasswordHash: ${RUNX_ADMIN_PASSWORD_HASH:?Задайте RUNX_ADMIN_PASSWORD_HASH в .env}
+    volumes:
+      # Ключи защиты данных: с ними вход администратора переживает перезапуск и обновление контейнера.
+      - host_keys:/home/app/.aspnet/DataProtection-Keys
     networks:
       - runx
     logging:
@@ -50,3 +53,4 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
+  host_keys:
