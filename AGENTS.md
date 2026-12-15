@@ -33,7 +33,7 @@ RunX Network: независимая совместимая серверная �
 - Запуск хоста: `dotnet run --project src/RunX.Host`
 - Форматирование: `dotnet format RunX.slnx`; проверка без изменений: `dotnet format RunX.slnx --verify-no-changes`
 
-Перед завершением работы сборка и тесты должны проходить. Сейчас заполнены `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.AdminTests`; в `RunX.UnitTests` и `RunX.SecurityTests` лежат тесты `RunX.Identity` (файлы `Identity*.cs`), тесты других модулей добавляются туда же с префиксом имени модуля.
+Перед завершением работы сборка и тесты должны проходить. Сейчас заполнены `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.AdminTests`; в `RunX.UnitTests` и `RunX.SecurityTests` лежат тесты `RunX.Identity` и `RunX.Devices` (файлы `Identity*.cs` и `Devices*.cs`), тесты других модулей добавляются туда же с префиксом имени модуля.
 
 ## Язык
 

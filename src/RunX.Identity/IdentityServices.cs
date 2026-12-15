@@ -25,7 +25,8 @@ public sealed class IdentityServices
         PasswordChangeService passwordChange,
         AccountStatusService accountStatus,
         IAccountDirectory accountDirectory,
-        ISessionIssuer sessionIssuer)
+        ISessionIssuer sessionIssuer,
+        ISessionDirectory sessionDirectory)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(clock);
@@ -41,6 +42,7 @@ public sealed class IdentityServices
         ArgumentNullException.ThrowIfNull(accountStatus);
         ArgumentNullException.ThrowIfNull(accountDirectory);
         ArgumentNullException.ThrowIfNull(sessionIssuer);
+        ArgumentNullException.ThrowIfNull(sessionDirectory);
 
         Options = options;
         Clock = clock;
@@ -56,6 +58,7 @@ public sealed class IdentityServices
         AccountStatus = accountStatus;
         AccountDirectory = accountDirectory;
         SessionIssuer = sessionIssuer;
+        SessionDirectory = sessionDirectory;
     }
 
     /// <summary>Настройки, с которыми работают сервисы набора.</summary>
@@ -99,4 +102,7 @@ public sealed class IdentityServices
 
     /// <summary>Порт выдачи и отзыва сессий для других модулей.</summary>
     public ISessionIssuer SessionIssuer { get; }
+
+    /// <summary>Проверка сессий для других модулей.</summary>
+    public ISessionDirectory SessionDirectory { get; }
 }

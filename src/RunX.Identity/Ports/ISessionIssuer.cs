@@ -10,7 +10,12 @@ namespace RunX.Identity.Ports;
 /// <param name="Kind">Вид сессии.</param>
 /// <param name="ExpiresAt">Срок действия сессии.</param>
 /// <param name="Token">Секрет доступа для клиента.</param>
-public sealed record IssuedSession(ulong SessionId, AccountId AccountId, SessionKind Kind, DateTimeOffset ExpiresAt, string Token);
+public sealed record IssuedSession(ulong SessionId, AccountId AccountId, SessionKind Kind, DateTimeOffset ExpiresAt, string Token)
+{
+    /// <summary>Не выводит токен доступа: текстовое значение может попасть в журнал или отчёт об ошибке.</summary>
+    public override string ToString() =>
+        $"IssuedSession {{ SessionId = {SessionId}, AccountId = {AccountId}, Kind = {Kind}, ExpiresAt = {ExpiresAt:O} }}";
+}
 
 /// <summary>
 /// Порт выдачи и отзыва сессий для других модулей. Реализуется в Identity.

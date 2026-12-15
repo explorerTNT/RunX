@@ -68,6 +68,7 @@ public static class IdentityModule
             new AccountStatusService(
                 stores.Accounts, stores.Passwords, stores.Sessions, effectiveClock, stores.UnitOfWork, effectiveAudit),
             new AccountDirectory(stores.Accounts),
-            new AccountSessionIssuer(issuer, revocation));
+            new AccountSessionIssuer(issuer, revocation),
+            new SessionDirectory(stores.Sessions, effectiveClock));
     }
 }

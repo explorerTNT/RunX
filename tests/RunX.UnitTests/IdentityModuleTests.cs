@@ -42,6 +42,7 @@ public class IdentityModuleTests
         Assert.NotNull(services.AccountStatus);
         Assert.IsType<AccountDirectory>(services.AccountDirectory);
         Assert.IsType<AccountSessionIssuer>(services.SessionIssuer);
+        Assert.IsType<SessionDirectory>(services.SessionDirectory);
     }
 
     [Fact]
@@ -94,11 +95,15 @@ public class IdentityModuleTests
         Assert.Throws<ArgumentNullException>(() => new IdentityServices(
             services.Options, services.Clock, services.Secrets, services.PasswordHasher, services.TokenHasher, services.Audit,
             services.Registration, services.SignIn, services.TokenValidator, services.SessionRevocation, services.PasswordChange,
-            services.AccountStatus, null!, services.SessionIssuer));
+            services.AccountStatus, null!, services.SessionIssuer, services.SessionDirectory));
         Assert.Throws<ArgumentNullException>(() => new IdentityServices(
             null!, services.Clock, services.Secrets, services.PasswordHasher, services.TokenHasher, services.Audit,
             services.Registration, services.SignIn, services.TokenValidator, services.SessionRevocation, services.PasswordChange,
-            services.AccountStatus, services.AccountDirectory, services.SessionIssuer));
+            services.AccountStatus, services.AccountDirectory, services.SessionIssuer, services.SessionDirectory));
+        Assert.Throws<ArgumentNullException>(() => new IdentityServices(
+            services.Options, services.Clock, services.Secrets, services.PasswordHasher, services.TokenHasher, services.Audit,
+            services.Registration, services.SignIn, services.TokenValidator, services.SessionRevocation, services.PasswordChange,
+            services.AccountStatus, services.AccountDirectory, services.SessionIssuer, null!));
     }
 
     [Fact]
