@@ -1,0 +1,51 @@
+@page "{id:guid}"
+@namespace RunX.Admin.Pages.Admin.Accounts
+@model DetailsModel
+@{
+    ViewData["Title"] = "Аккаунт";
+}
+<h1>Аккаунт @Model.Account.Nickname</h1>
+<section class="panel">
+    <h2>Данные</h2>
+    <dl class="kv">
+        <dt>Ник</dt><dd>@Model.Account.Nickname</dd>
+        <dt>Идентификатор</dt><dd class="mono">@Model.Account.Id</dd>
+        <dt>Роль</dt><dd>@AdminFormat.RoleName(Model.Account.Role)</dd>
+        <dt>Состояние</dt>
+        <dd><span class="badge @(Model.Account.IsBlocked ? "badge-bad" : "badge-ok")">@(Model.Account.IsBlocked ? "Заблокирован" : "Активен")</span></dd>
+        <dt>Создан</dt><dd>@AdminFormat.Time(Model.Account.CreatedAt)</dd>
+        <dt>Изменён</dt><dd>@AdminFormat.Time(Model.Account.UpdatedAt)</dd>
+    </dl>
+</section>
+<div class="columns">
+    <section class="panel">
+        <h2>Блокировка</h2>
+        <p class="muted">Блокировка закрывает доступ к сервису и сразу отзывает все сессии и билеты аккаунта.</p>
+        @if (Model.Account.IsBlocked)
+        {
+            <form method="post" asp-page-handler="Unblock" asp-route-id="@Model.Account.Id">
+                <button type="submit" class="button">Разблокировать</button>
+            </form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Block" asp-route-id="@Model.Account.Id" data-confirm="Заблокировать аккаунт @Model.Account.Nickname? Его сессии и билеты будут отозваны.">
+                <button type="submit" class="button button-danger">Заблокировать</button>
+            </form>
+        }
+    </section>
+    <section class="panel">
+        <h2>Роль</h2>
+        <form method="post" asp-page-handler="Role" asp-route-id="@Model.Account.Id" class="form form-inline">
+            <label for="role">Новая роль</label>
+            <select id="role" name="role">
+                @foreach (var role in DetailsModel.Roles)
+                {
+                    <option value="@role" selected="@(Model.Account.Role == role)">@AdminFormat.RoleName(role)</option>
+                }
+            </select>
+            <button type="submit" class="button" data-confirm="Изменить роль аккаунта @Model.Account.Nickname?">Сменить роль</button>
+        </form>
+    </section>
+</div>
+<p><a asp-page="/Admin/Accounts/Index" class="link">Назад к списку</a></p>

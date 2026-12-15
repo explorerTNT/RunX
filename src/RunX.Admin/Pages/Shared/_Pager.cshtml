@@ -1,0 +1,39 @@
+@namespace RunX.Admin.Pages
+@model PagerModel
+@if (Model.Page.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Страницы">
+        <span class="pager-info">Страница @Model.Page.Number из @Model.Page.TotalPages, записей: @Model.Page.TotalItems</span>
+        @if (Model.Page.HasPrevious)
+        {
+            <a href="@Model.HrefFor(Model.Page.Number - 1)" rel="prev">Назад</a>
+        }
+        else
+        {
+            <span class="pager-disabled">Назад</span>
+        }
+        @foreach (var number in Model.Numbers)
+        {
+            @if (number == Model.Page.Number)
+            {
+                <span class="pager-current" aria-current="page">@number</span>
+            }
+            else
+            {
+                <a href="@Model.HrefFor(number)">@number</a>
+            }
+        }
+        @if (Model.Page.HasNext)
+        {
+            <a href="@Model.HrefFor(Model.Page.Number + 1)" rel="next">Вперёд</a>
+        }
+        else
+        {
+            <span class="pager-disabled">Вперёд</span>
+        }
+    </nav>
+}
+else
+{
+    <p class="pager-info">Записей: @Model.Page.TotalItems</p>
+}

@@ -1,2 +1,47 @@
-﻿// Дополнительные сведения: https://aka.ms/new-console-template
-Console.WriteLine("Привет, мир!");
+using Microsoft.AspNetCore.HttpOverrides;
+using RunX.Admin;
+using RunX.Admin.Adapters.Security;
+using RunX.Host;
+
+// Команда генерации хеша пароля администратора работает без запуска веб-сервера:
+// dotnet run --project src/RunX.Host -- hash-password
+if (args.Length > 0 && AdminPasswordTool.IsHashCommand(args[0]))
+{
+    return AdminPasswordTool.Run(args[1..], new HiddenConsoleReader(), Console.Out, new Pbkdf2PasswordHasher());
+}
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Заголовок Server раскрывает сервер без пользы для администратора.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+
+// За обратным прокси (Caddy) приложение видит обычный HTTP и адрес прокси. Переменная
+// ASPNETCORE_FORWARDEDHEADERS_ENABLED=true включает обработку X-Forwarded-For и
+// X-Forwarded-Proto: cookie получает Secure, а лимиты и аудит видят адрес клиента.
+// Включать только когда приложение доступно исключительно через прокси.
+if (builder.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
+builder.Services.AddAdmin(builder.Configuration);
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseAdmin();
+app.MapAdmin();
+// Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
+// уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
+if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
+{
+    app.Logger.LogWarning("Админ-панель запущена вне среды разработки без обработки пересланных заголовков. Убедитесь, что она доступна только по HTTPS, или включите ASPNETCORE_FORWARDEDHEADERS_ENABLED за обратным прокси.");
+}
+
+await app.RunAsync();
+return 0;

@@ -1,0 +1,58 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Accounts
+@model IndexModel
+@{
+    ViewData["Title"] = "Аккаунты";
+}
+<h1>Аккаунты</h1>
+<form method="get" class="filters" role="search">
+    <label for="q">Поиск</label>
+    <input id="q" name="q" value="@Model.Search" maxlength="100" placeholder="Ник или начало идентификатора" />
+    <label for="role">Роль</label>
+    <select id="role" name="role">
+        <option value="">Все</option>
+        @foreach (var role in IndexModel.Roles)
+        {
+            <option value="@role" selected="@(Model.RoleFilter == role.ToString())">@AdminFormat.RoleName(role)</option>
+        }
+    </select>
+    <label for="state">Состояние</label>
+    <select id="state" name="state">
+        <option value="all" selected="@(Model.StateFilter == "all")">Все</option>
+        <option value="active" selected="@(Model.StateFilter == "active")">Активные</option>
+        <option value="blocked" selected="@(Model.StateFilter == "blocked")">Заблокированные</option>
+    </select>
+    <button type="submit" class="button">Применить</button>
+    <a asp-page="/Admin/Accounts/Index" class="link">Сбросить</a>
+</form>
+@if (Model.Accounts.Items.Count == 0)
+{
+    <p class="empty">Аккаунты не найдены.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Ник</th>
+                <th>Идентификатор</th>
+                <th>Роль</th>
+                <th>Состояние</th>
+                <th>Создан</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var account in Model.Accounts.Items)
+            {
+                <tr>
+                    <td><a asp-page="/Admin/Accounts/Details" asp-route-id="@account.Id">@account.Nickname</a></td>
+                    <td><span class="mono" title="@account.Id">@AdminFormat.ShortId(account.Id)</span></td>
+                    <td>@AdminFormat.RoleName(account.Role)</td>
+                    <td><span class="badge @(account.IsBlocked ? "badge-bad" : "badge-ok")">@(account.IsBlocked ? "Заблокирован" : "Активен")</span></td>
+                    <td>@AdminFormat.Time(account.CreatedAt)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<partial name="_Pager" model="Model.Pager" />

@@ -1,0 +1,56 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Sessions
+@model TicketsModel
+@{
+    ViewData["Title"] = "Билеты";
+}
+<h1>Билеты</h1>
+@if (Model.Items.Items.Count == 0)
+{
+    <p class="empty">Билеты не найдены.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Идентификатор</th>
+                <th>Владелец</th>
+                <th>Выдан</th>
+                <th>Состояние</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ticket in Model.Items.Items)
+            {
+                var nickname = Model.Nicknames.GetValueOrDefault(ticket.OwnerAccountId, "неизвестен");
+                <tr>
+                    <td><span class="mono" title="@ticket.Id">@AdminFormat.ShortId(ticket.Id)</span></td>
+                    <td><a asp-page="/Admin/Accounts/Details" asp-route-id="@ticket.OwnerAccountId">@nickname</a></td>
+                    <td>@AdminFormat.Time(ticket.IssuedAt)</td>
+                    <td>
+                        <span class="badge @(ticket.IsRevoked ? "badge-bad" : "badge-ok")">@(ticket.IsRevoked ? "Отозван" : "Действует")</span>
+                        @if (ticket.IsRevoked)
+                        {
+                            <span class="muted">@AdminFormat.TimeOrNull(ticket.RevokedAt)</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!ticket.IsRevoked)
+                        {
+                            <form method="post" asp-page-handler="Revoke" asp-route-id="@ticket.Id" class="inline-form" data-confirm="Отозвать билет владельца @nickname?">
+                                <button type="submit" class="button button-danger">Отозвать</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">нет</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<partial name="_Pager" model="Model.Pager" />

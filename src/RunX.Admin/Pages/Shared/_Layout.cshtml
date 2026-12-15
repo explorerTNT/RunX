@@ -1,0 +1,57 @@
+@namespace RunX.Admin.Pages
+@inject AdminOptions AdminSettings
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] - RunX Admin</title>
+    <link rel="stylesheet" href="~/admin/static/admin.css" />
+    <script src="~/admin/static/admin.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="~/admin">RunX <span>Admin</span></a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <nav aria-label="Разделы панели">
+            <a asp-page="/Admin/Index">Обзор</a>
+            <a asp-page="/Admin/Accounts/Index">Аккаунты</a>
+            <a asp-page="/Admin/Devices/Index">Устройства</a>
+            <a asp-page="/Admin/Sessions/Index">Сессии</a>
+            <a asp-page="/Admin/Sessions/Tickets">Билеты</a>
+            <a asp-page="/Admin/Rooms/Index">Комнаты</a>
+            <a asp-page="/Admin/Audit/Index">Аудит</a>
+            <a asp-page="/Admin/Settings/Index">Настройки</a>
+        </nav>
+        <div class="user">
+            <span class="user-name">@User.Identity.Name</span>
+            <form method="post" asp-page="/Admin/Logout" class="inline-form">
+                <button type="submit" class="link-button">Выйти</button>
+            </form>
+        </div>
+    }
+</header>
+@if (AdminSettings.DemoMode)
+{
+    <div class="banner banner-warning" role="status">
+        Демо-режим: данные вымышленные, хранятся в памяти процесса и пропадают при перезапуске.
+    </div>
+}
+@if (TempData[AdminPageModel.StatusKey] is string status)
+{
+    <div class="flash flash-ok" role="status">@status</div>
+}
+@if (TempData[AdminPageModel.ErrorKey] is string error)
+{
+    <div class="flash flash-error" role="alert">@error</div>
+}
+<main>
+@RenderBody()
+</main>
+<footer class="footer">
+    RunX Network, панель администратора. Данные хранятся временно, в памяти процесса. IP-адреса в аудите минимизированы.
+</footer>
+</body>
+</html>

@@ -1,0 +1,43 @@
+@page
+@namespace RunX.Admin.Pages.Admin
+@model IndexModel
+@{
+    ViewData["Title"] = "Обзор";
+}
+<h1>Обзор</h1>
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Здоровье</div>
+        <div class="card-value @(Model.Status.IsHealthy ? "ok" : "bad")">@(Model.Status.IsHealthy ? "В порядке" : "Недоступно")</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Аккаунты</div>
+        <div class="card-value">@Model.Status.Counters.Accounts</div>
+        <div class="card-note">заблокировано: @Model.Status.Counters.BlockedAccounts</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Устройства</div>
+        <div class="card-value">@Model.Status.Counters.Devices</div>
+        <div class="card-note">отозвано: @Model.Status.Counters.RevokedDevices</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Активные сессии</div>
+        <div class="card-value">@Model.Status.Counters.ActiveSessions</div>
+        <div class="card-note">билетов: @Model.Status.Counters.ActiveTickets</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Комнаты</div>
+        <div class="card-value">@Model.Status.Counters.OpenRooms</div>
+        <div class="card-note">открыто</div>
+    </div>
+</div>
+<section class="panel">
+    <h2>Сервер</h2>
+    <dl class="kv">
+        <dt>Версия панели</dt><dd>@Model.Status.Version</dd>
+        <dt>Среда выполнения</dt><dd>.NET @Model.Status.RuntimeVersion</dd>
+        <dt>Запущен</dt><dd>@AdminFormat.Time(Model.Status.StartedAt)</dd>
+        <dt>Время работы</dt><dd>@AdminFormat.Duration(Model.Status.Uptime)</dd>
+        <dt>Хранилище</dt><dd>@Model.Status.Storage</dd>
+    </dl>
+</section>

@@ -1,0 +1,57 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Rooms
+@model IndexModel
+@{
+    ViewData["Title"] = "Комнаты";
+}
+<h1>Игровые комнаты</h1>
+@if (Model.Rooms.Items.Count == 0)
+{
+    <p class="empty">Комнаты не найдены.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Идентификатор</th>
+                <th>Игра</th>
+                <th>Игроков</th>
+                <th>Создана</th>
+                <th>Состояние</th>
+                <th>Действие</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var room in Model.Rooms.Items)
+            {
+                <tr>
+                    <td><span class="mono" title="@room.Id">@AdminFormat.ShortId(room.Id)</span></td>
+                    <td>@room.Game</td>
+                    <td>@room.PlayerCount</td>
+                    <td>@AdminFormat.Time(room.CreatedAt)</td>
+                    <td>
+                        <span class="badge @(room.IsClosed ? "badge-muted" : "badge-ok")">@(room.IsClosed ? "Закрыта" : "Открыта")</span>
+                        @if (room.IsClosed)
+                        {
+                            <span class="muted">@AdminFormat.TimeOrNull(room.ClosedAt)</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!room.IsClosed)
+                        {
+                            <form method="post" asp-page-handler="Close" asp-route-id="@room.Id" class="inline-form" data-confirm="Закрыть комнату по игре @room.Game? Игроков в ней: @room.PlayerCount.">
+                                <button type="submit" class="button button-danger">Закрыть</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted">нет</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<partial name="_Pager" model="Model.Pager" />

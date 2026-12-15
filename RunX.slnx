@@ -12,6 +12,7 @@
     <Project Path="src/RunX.Protocol/RunX.Protocol.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/RunX.AdminTests/RunX.AdminTests.csproj" />
     <Project Path="tests/RunX.IntegrationTests/RunX.IntegrationTests.csproj" />
     <Project Path="tests/RunX.ProtocolTests/RunX.ProtocolTests.csproj" />
     <Project Path="tests/RunX.SecurityTests/RunX.SecurityTests.csproj" />

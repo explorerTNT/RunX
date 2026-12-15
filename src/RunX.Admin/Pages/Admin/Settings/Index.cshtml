@@ -1,0 +1,43 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Settings
+@model IndexModel
+@{
+    ViewData["Title"] = "Настройки";
+}
+<h1>Настройки</h1>
+<p class="muted">Настройки показываются только для чтения. Секретные значения (хеши, ключи) не выводятся: панель их не запрашивает.</p>
+@if (Model.Settings.Count == 0)
+{
+    <p class="empty">Настроек для просмотра нет.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Ключ</th>
+                <th>Значение</th>
+                <th>Описание</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var setting in Model.Settings)
+            {
+                <tr>
+                    <td class="mono">@setting.Key</td>
+                    <td>
+                        @if (setting.IsSecret)
+                        {
+                            <span class="badge badge-muted" title="Секретное значение скрыто">@SettingEntry.SecretMask скрыто</span>
+                        }
+                        else
+                        {
+                            @setting.Value
+                        }
+                    </td>
+                    <td>@setting.Description</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

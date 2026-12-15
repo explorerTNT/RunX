@@ -1,0 +1,22 @@
+@page
+@namespace RunX.Admin.Pages.Admin
+@model LoginModel
+@{
+    ViewData["Title"] = "Вход";
+}
+<section class="panel panel-narrow">
+    <h1>Вход в панель администратора</h1>
+    <p class="muted">Вход только для администраторов RunX по собственным учётным записям. Учётные данные Nintendo не запрашиваются и не используются.</p>
+    @if (Model.Error is not null)
+    {
+        <div class="flash flash-error" role="alert">@Model.Error</div>
+    }
+    <form method="post" class="form">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <label for="name">Имя</label>
+        <input id="name" name="name" value="@Model.Name" maxlength="100" autocomplete="username" required autofocus />
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" maxlength="256" autocomplete="current-password" required />
+        <button type="submit" class="button">Войти</button>
+    </form>
+</section>

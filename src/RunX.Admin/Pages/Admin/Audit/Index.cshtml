@@ -1,0 +1,59 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Audit
+@model IndexModel
+@{
+    ViewData["Title"] = "Аудит";
+}
+<h1>Аудит действий администраторов</h1>
+<form method="get" class="filters" role="search">
+    <label for="admin">Администратор</label>
+    <input id="admin" name="admin" value="@Model.AdminName" maxlength="100" />
+    <label for="action">Действие</label>
+    <select id="action" name="action">
+        <option value="">Любое</option>
+        @foreach (var action in IndexModel.Actions)
+        {
+            <option value="@action.Key" selected="@(Model.Action == action.Key)">@action.Value</option>
+        }
+    </select>
+    <label for="from">С</label>
+    <input id="from" name="from" type="date" value="@Model.From" />
+    <label for="to">По</label>
+    <input id="to" name="to" type="date" value="@Model.To" />
+    <button type="submit" class="button">Применить</button>
+    <a asp-page="/Admin/Audit/Index" class="link">Сбросить</a>
+</form>
+<p class="muted">Даты в фильтре понимаются как дни по UTC. IP-адреса сохраняются в минимизированном виде.</p>
+@if (Model.Entries.Items.Count == 0)
+{
+    <p class="empty">Записи не найдены.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Время</th>
+                <th>Администратор</th>
+                <th>Действие</th>
+                <th>Объект</th>
+                <th>Подробности</th>
+                <th>Адрес</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in Model.Entries.Items)
+            {
+                <tr>
+                    <td>@AdminFormat.Time(entry.OccurredAt)</td>
+                    <td>@entry.AdminName</td>
+                    <td>@AdminActions.Describe(entry.Action)</td>
+                    <td>@AdminActions.DescribeTarget(entry.TargetType) <span class="mono" title="@entry.TargetId">@AdminFormat.ShortIdOrText(entry.TargetId)</span></td>
+                    <td>@AdminFormat.OrDash(entry.Details)</td>
+                    <td class="mono">@entry.IpPrefix</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<partial name="_Pager" model="Model.Pager" />
