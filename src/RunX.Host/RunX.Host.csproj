@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RunX.Admin\RunX.Admin.csproj" />
-    <ProjectReference Include="..\RunX.SystemServices\RunX.SystemServices.csproj" />
   </ItemGroup>
 
 </Project>
