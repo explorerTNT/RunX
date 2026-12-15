@@ -10,10 +10,10 @@ COPY publish/ .
 # панель доступна только через обратный прокси по HTTPS.
 ENV ASPNETCORE_URLS=http://0.0.0.0:5080
 
-# Каталог ключей защиты данных создаётся заранее с владельцем-приложением:
-# именованный том при первом монтировании наследует владельца каталога из образа.
-RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
-    && chown -R $APP_UID:$APP_UID /home/app/.aspnet
+# Каталоги ключей (защита данных панели и подпись токенов для консоли) создаются заранее
+# с владельцем-приложением: именованный том при первом монтировании наследует владельца каталога из образа.
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys /var/lib/runx/console-services \
+    && chown -R $APP_UID:$APP_UID /home/app/.aspnet /var/lib/runx
 
 USER $APP_UID
 
