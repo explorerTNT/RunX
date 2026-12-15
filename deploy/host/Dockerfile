@@ -10,6 +10,11 @@ COPY publish/ .
 # панель доступна только через обратный прокси по HTTPS.
 ENV ASPNETCORE_URLS=http://0.0.0.0:5080
 
+# Каталог ключей защиты данных создаётся заранее с владельцем-приложением:
+# именованный том при первом монтировании наследует владельца каталога из образа.
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys \
+    && chown -R $APP_UID:$APP_UID /home/app/.aspnet
+
 USER $APP_UID
 
 EXPOSE 5080
