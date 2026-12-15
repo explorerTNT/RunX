@@ -1,6 +1,7 @@
-# Проект RunX: обратный прокси с автоматическим сертификатом.
+# Проект RunX: обратный прокси с автоматическим сертификатом и хост с панелью администратора.
 # Запуск: docker compose up -d. Остановка: docker compose down.
-# Домен задаётся в файле .env рядом с этим файлом; .env в репозиторий не попадает.
+# Домен и учётная запись администратора задаются в файле .env рядом с этим файлом;
+# .env в репозиторий не попадает.
 name: runx
 
 services:
@@ -16,6 +17,25 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    networks:
+      - runx
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  host:
+    build:
+      context: ./host
+    image: runx-host
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Приложение видит только внутренний HTTP: адрес клиента и схему передаёт прокси.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Учётные записи администраторов: имя и хеш пароля из .env. Сам пароль на сервере не хранится.
+      Admin__Administrators__0__Name: ${RUNX_ADMIN_NAME:?Задайте RUNX_ADMIN_NAME в .env}
+      Admin__Administrators__0__PasswordHash: ${RUNX_ADMIN_PASSWORD_HASH:?Задайте RUNX_ADMIN_PASSWORD_HASH в .env}
     networks:
       - runx
     logging:
