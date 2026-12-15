@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using RunX.Admin;
 using RunX.Admin.Adapters.Security;
+using RunX.ConsoleServices;
 using RunX.Host;
 
 // Команда генерации хеша пароля администратора работает без запуска веб-сервера:
@@ -30,12 +31,16 @@ if (builder.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
 }
 
 builder.Services.AddAdmin(builder.Configuration);
+// Службы системного слоя для консоли: подтверждение устройства, токены приложений, лицензии.
+// Их маршруты выбираются по пути запроса, поэтому конвейер панели они не затрагивают.
+builder.Services.AddConsoleServices(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseAdmin();
 app.MapAdmin();
+app.MapConsoleServices();
 // Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
 // уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))

@@ -1,0 +1,143 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using RunX.ConsoleServices.Adapters;
+using RunX.ConsoleServices.Domain;
+using RunX.ConsoleServices.Ports;
+
+namespace RunX.ConsoleServices;
+
+/// <summary>
+/// Фабрика конфигурации ConsoleServices: единственное место, где ядро соединяется с адаптерами.
+/// Ядро (домен и порты) не ссылается на адаптеры, поэтому хранилище вызовов, ключ подписи,
+/// источник случайности и время заменяются без правки ядра: достаточно зарегистрировать другие
+/// реализации портов до вызова <see cref="AddConsoleServices(IServiceCollection, IConfiguration, IHostEnvironment)"/>.
+/// </summary>
+/// <remarks>
+/// Набор по умолчанию: вызовы в памяти процесса, ключ RSA 2048 из PEM-файла (создаётся, если
+/// файла нет), системный стойкий генератор, системные часы. Подключение в две строки:
+/// <c>builder.Services.AddConsoleServices(builder.Configuration)</c> до <c>Build()</c> и
+/// <c>app.MapConsoleServices()</c> после него.
+/// </remarks>
+public static class ConsoleServicesModule
+{
+    /// <summary>
+    /// Регистрирует службы консоли по секции <c>ConsoleServices</c> конфигурации и окружению хоста
+    /// из коллекции сервисов. Ошибка ключа или настроек останавливает хост при запуске.
+    /// </summary>
+    /// <returns>Нормализованные настройки: путь к ключу становится полным.</returns>
+    public static ConsoleServicesOptions AddConsoleServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        return services.AddConsoleServices(configuration, FindEnvironment(services));
+    }
+
+    /// <summary>
+    /// Регистрирует службы консоли по секции <c>ConsoleServices</c> конфигурации и заданному
+    /// окружению. Без <c>ConsoleServices:KeyPath</c> в среде Development используется временный
+    /// ключ, вне Development выбрасывается исключение.
+    /// </summary>
+    /// <returns>Нормализованные настройки: путь к ключу становится полным.</returns>
+    /// <exception cref="InvalidOperationException">Вне Development не задан <c>ConsoleServices:KeyPath</c>.</exception>
+    public static ConsoleServicesOptions AddConsoleServices(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        var bound = configuration.GetSection(ConsoleServicesOptions.SectionName).Get<ConsoleServicesOptions>() ?? new ConsoleServicesOptions();
+        var options = bound with { KeyPath = NormalizeKeyPath(bound.KeyPath, environment.ContentRootPath) };
+
+        // Ключ читается или создаётся здесь, а не при первом запросе: плохой ключ или неописуемый
+        // каталог останавливают хост при запуске с понятной причиной.
+        var keySource = CreateKeySource(options, environment);
+        var signer = keySource.GetSigner();
+
+        services.AddSingleton(options);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IConsoleRandom, SystemConsoleRandom>();
+        services.AddSingleton<IDauthChallengeStore, InMemoryDauthChallengeStore>();
+        services.AddSingleton(keySource);
+        // Через фабрику: контейнер освобождает ключ подписи при остановке хоста.
+        services.AddSingleton<ITokenSigner>(_ => signer);
+        services.AddSingleton<JwtWriter>();
+        services.AddSingleton(JsonWebKeySet.FromSigner(signer));
+        services.AddSingleton<DauthChallengeService>();
+        services.AddSingleton<DauthTokenService>();
+        services.AddSingleton<AauthTokenService>();
+        services.AddHostedService<ConsoleServicesStartupNotice>();
+        return options;
+    }
+
+    /// <summary>Добавляет маршруты служб консоли. Вызывается после <c>Build()</c>, порядок относительно панели не важен.</summary>
+    public static IEndpointRouteBuilder MapConsoleServices(this IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+
+        var filter = ActivatorUtilities.GetServiceOrCreateInstance<ConsoleEndpointFilter>(routes.ServiceProvider);
+
+        // Службы, которые разбирают тело запроса: тело ограничено, чтобы запрос не занял память.
+        var parsed = routes.MapGroup(string.Empty)
+            .AddEndpointFilter(filter.InvokeAsync)
+            .WithMetadata(new ConsoleRequestSizeLimit(ConsoleRequests.MaxBodyBytes));
+        CertificateEndpoints.Map(parsed);
+        DauthEndpoints.Map(parsed);
+        AauthEndpoints.Map(parsed);
+
+        // Тела запросов лицензий не читаются, поэтому предел размера к ним не относится.
+        var licenses = routes.MapGroup(string.Empty).AddEndpointFilter(filter.InvokeAsync);
+        DragonsEndpoints.Map(licenses);
+        return routes;
+    }
+
+    private static ITokenKeySource CreateKeySource(ConsoleServicesOptions options, IHostEnvironment environment)
+    {
+        if (options.KeyPath is { } keyPath)
+        {
+            return new PemFileTokenKeySource(keyPath);
+        }
+
+        if (!environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "ConsoleServices:KeyPath не задан: вне среды Development ключ подписи токенов обязан храниться в файле. "
+                + "Задайте путь к PEM-файлу, например ConsoleServices__KeyPath=/var/lib/runx/console-services/rsa.pem.");
+        }
+
+        return new EphemeralTokenKeySource();
+    }
+
+    // Относительный путь считается от корневого каталога приложения, а не от текущего каталога процесса.
+    private static string? NormalizeKeyPath(string? keyPath, string contentRootPath)
+    {
+        if (string.IsNullOrWhiteSpace(keyPath))
+        {
+            return null;
+        }
+
+        var trimmed = keyPath.Trim();
+        return Path.GetFullPath(trimmed, contentRootPath);
+    }
+
+    // Оба варианта хоста (WebApplicationBuilder и HostApplicationBuilder) регистрируют окружение
+    // как готовый экземпляр до Build(); действует последняя регистрация.
+    private static IHostEnvironment FindEnvironment(IServiceCollection services)
+    {
+        for (var index = services.Count - 1; index >= 0; index--)
+        {
+            var descriptor = services[index];
+            if (descriptor.ServiceType == typeof(IHostEnvironment) && descriptor.ImplementationInstance is IHostEnvironment environment)
+            {
+                return environment;
+            }
+        }
+
+        throw new InvalidOperationException(
+            "В коллекции сервисов нет окружения хоста. Вызовите AddConsoleServices(configuration, environment) и передайте окружение явно.");
+    }
+}

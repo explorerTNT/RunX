@@ -1,0 +1,166 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using RunX.ConsoleServices;
+
+namespace RunX.ConsoleServicesTests.Support;
+
+/// <summary>
+/// Запущенные службы консоли для сквозных проверок: настоящий Kestrel на свободном порту,
+/// конфигурация только из памяти (чужие переменные окружения не влияют), ключ подписи
+/// во временном каталоге, чтобы тесты ничего не писали в домашний каталог. Заголовок Host
+/// в запросах задаёт тест: консоль обращается к серверу RunX с именами Nintendo.
+/// </summary>
+internal sealed class ConsoleServicesTestApp : IAsyncDisposable
+{
+    /// <summary>Имя сервера dauth.</summary>
+    public const string DauthHost = "dauth-lp1.ndas.srv.nintendo.net";
+
+    /// <summary>Имя сервера наборов ключей dauth.</summary>
+    public const string DcertHost = "dcert-lp1.ndas.srv.nintendo.net";
+
+    /// <summary>Имя сервера наборов ключей aauth.</summary>
+    public const string AcertHost = "acert-lp1.ndas.srv.nintendo.net";
+
+    /// <summary>Имя сервера aauth до прошивки 20.0.0.</summary>
+    public const string AauthHost = "aauth-lp1.ndas.srv.nintendo.net";
+
+    /// <summary>Имя сервера aauth с прошивки 20.0.0.</summary>
+    public const string AauthHacHost = "aauth.hac.lp1.ndas.srv.nintendo.net";
+
+    /// <summary>Имя сервера dragons.</summary>
+    public const string DragonsHost = "dragons.hac.lp1.dragons.nintendo.net";
+
+    private readonly WebApplication _app;
+    private readonly TemporaryDirectory? _ownedDirectory;
+
+    private ConsoleServicesTestApp(
+        WebApplication app,
+        Uri baseAddress,
+        ConsoleServicesOptions options,
+        ConsoleServicesTestSettings settings,
+        TemporaryDirectory? ownedDirectory)
+    {
+        _app = app;
+        _ownedDirectory = ownedDirectory;
+        BaseAddress = baseAddress;
+        Options = options;
+        Settings = settings;
+    }
+
+    /// <summary>Адрес запущенного хоста.</summary>
+    public Uri BaseAddress { get; }
+
+    /// <summary>Нормализованные настройки, которые вернул <c>AddConsoleServices</c>.</summary>
+    public ConsoleServicesOptions Options { get; }
+
+    /// <summary>Настройки, с которыми запущен хост.</summary>
+    public ConsoleServicesTestSettings Settings { get; }
+
+    /// <summary>Собранные записи журнала всех категорий; пусто, если журнал не собирался.</summary>
+    public IReadOnlyList<LogRecord> Logs => Settings.Logs?.Records ?? [];
+
+    /// <summary>Сервисы приложения.</summary>
+    public IServiceProvider Services => _app.Services;
+
+    /// <summary>
+    /// Создаёт построитель хоста с очищенной конфигурацией, без запуска. Путь к ключу
+    /// задаётся настройками: у построителя нет временного каталога.
+    /// </summary>
+    public static WebApplicationBuilder CreateBuilder(ConsoleServicesTestSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = settings.EnvironmentName,
+            Args = [],
+        });
+        builder.Logging.ClearProviders();
+        if (settings.Logs is { } logs)
+        {
+            builder.Logging.AddProvider(logs);
+            builder.Logging.SetMinimumLevel(LogLevel.Trace);
+        }
+
+        // Убираем все источники конфигурации хоста: тест не должен зависеть от окружения машины.
+        var configuration = (ConfigurationManager)builder.Configuration;
+        configuration.Sources.Clear();
+        var values = new Dictionary<string, string?>();
+        if (settings.KeyPath is { } keyPath)
+        {
+            values["ConsoleServices:KeyPath"] = keyPath;
+        }
+
+        configuration.AddInMemoryCollection(values);
+
+        // Адрес задаётся после сбора конфигурации: UseUrls пишет ключ в неё же.
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        return builder;
+    }
+
+    /// <summary>
+    /// Запускает службы консоли. Без настроек: Production с ключом во временном каталоге.
+    /// Необязательный делегат добавляет сервисы после <c>AddConsoleServices</c>.
+    /// </summary>
+    public static async Task<ConsoleServicesTestApp> StartAsync(
+        ConsoleServicesTestSettings? settings = null,
+        Action<IServiceCollection>? configureServices = null)
+    {
+        var effective = settings ?? new ConsoleServicesTestSettings();
+        TemporaryDirectory? ownedDirectory = null;
+        if (!effective.WithoutKeyPath && effective.KeyPath is null)
+        {
+            ownedDirectory = new TemporaryDirectory();
+            effective = effective with { KeyPath = ownedDirectory.File("rsa.pem") };
+        }
+
+        try
+        {
+            var builder = CreateBuilder(effective);
+            var options = builder.Services.AddConsoleServices(builder.Configuration);
+            configureServices?.Invoke(builder.Services);
+
+            var app = builder.Build();
+            app.MapConsoleServices();
+            await app.StartAsync();
+
+            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses.Single()
+                ?? throw new InvalidOperationException("Kestrel не сообщил адрес прослушивания.");
+            return new ConsoleServicesTestApp(app, new Uri(address), options, effective, ownedDirectory);
+        }
+        catch
+        {
+            ownedDirectory?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Клиент без cookie и без автоматических перенаправлений.</summary>
+    public HttpClient CreateClient() => new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    {
+        BaseAddress = BaseAddress,
+    };
+
+    /// <summary>Останавливает хост и ждёт, пока все записи журнала по запросам будут записаны.</summary>
+    public Task StopAsync() => _app.StopAsync();
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _app.StopAsync();
+            await _app.DisposeAsync();
+        }
+        finally
+        {
+            _ownedDirectory?.Dispose();
+        }
+    }
+}

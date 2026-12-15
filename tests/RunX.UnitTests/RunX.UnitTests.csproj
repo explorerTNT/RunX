@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\RunX.Identity\RunX.Identity.csproj" />
     <ProjectReference Include="..\..\src\RunX.Devices\RunX.Devices.csproj" />
+    <ProjectReference Include="..\..\src\RunX.ConsoleServices\RunX.ConsoleServices.csproj" />
   </ItemGroup>
 
 </Project>

@@ -34,7 +34,7 @@ RunX Network: независимая совместимая серверная �
 - Запуск хоста: `dotnet run --project src/RunX.Host`
 - Форматирование: `dotnet format RunX.slnx`; проверка без изменений: `dotnet format RunX.slnx --verify-no-changes`
 
-Перед завершением работы сборка и тесты должны проходить. Сейчас заполнены `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.AdminTests`; в `RunX.UnitTests` и `RunX.SecurityTests` лежат тесты `RunX.Identity` и `RunX.Devices` (файлы `Identity*.cs` и `Devices*.cs`), тесты других модулей добавляются туда же с префиксом имени модуля.
+Перед завершением работы сборка и тесты должны проходить. Сейчас заполнены `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.AdminTests` и `RunX.ConsoleServicesTests`; в `RunX.UnitTests` лежат тесты `RunX.Identity`, `RunX.Devices` и `RunX.ConsoleServices` (файлы `Identity*.cs`, `Devices*.cs` и `ConsoleServices*.cs`), в `RunX.SecurityTests` лежат тесты `RunX.Identity` и `RunX.Devices`; тесты других модулей добавляются туда же с префиксом имени модуля.
 
 ## Язык
 
@@ -64,6 +64,7 @@ RunX/
 │   ├── RunX.Matchmaking/
 │   ├── RunX.GameAdapters/
 │   ├── RunX.Admin/
+│   ├── RunX.ConsoleServices/
 │   └── RunX.Infrastructure/
 ├── tests/                # UnitTests, IntegrationTests, ProtocolTests, SecurityTests
 ├── docs/                 # architecture, protocols, operations, security, legal
@@ -82,6 +83,7 @@ RunX/
 - `RunX.Matchmaking`: комнаты и подбор игроков.
 - `RunX.GameAdapters`: отдельные реализации для конкретных игр.
 - `RunX.Admin`: ограниченный административный API и аудит.
+- `RunX.ConsoleServices`: службы, которые консоль проходит перед онлайн-режимом: подтверждение устройства, токены приложений, лицензии.
 - `RunX.Infrastructure`: PostgreSQL, конфигурация, логирование, криптографические примитивы из проверенных библиотек.
 - `RunX.Contracts`: общие контракты.
 - `RunX.Host`: композиция зависимостей, конфигурация и запуск.

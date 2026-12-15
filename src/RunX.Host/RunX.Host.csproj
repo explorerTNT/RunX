@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RunX.Admin\RunX.Admin.csproj" />
+    <ProjectReference Include="..\RunX.ConsoleServices\RunX.ConsoleServices.csproj" />
   </ItemGroup>
 
 </Project>
