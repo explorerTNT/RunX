@@ -17,6 +17,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Файл замера скорости для проверки соединения консоли, создаётся при развёртывании.
+      - ./ctest:/srv/ctest:ro
     networks:
       - runx
     logging:

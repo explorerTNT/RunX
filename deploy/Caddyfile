@@ -30,14 +30,48 @@
 # без ответа модуль обновлений консоли решает, что нужно обновить систему.
 # Маршрут выбирается по имени из соединения, а не по заголовку.
 :443 {
+	# Проверка соединения консоли: время сервера и внешний адрес, прошивка 18.0 и новее.
+	# Запрашивает системная программа nifm, она должна быть в списке перехвата модуля RunX.
+	# Отвечает контейнер host.
+	@connection_test host api.hac.lp1.ctest.srv.nintendo.net
+	handle @connection_test {
+		reverse_proxy host:5080
+	}
+
 	respond 404
 }
 
-# Проверка доступа в интернет консоли Nintendo Switch. Консоль запрашивает эти адреса по обычному HTTP
-# и ждёт страницу с текстом «This is test.html page»: так она понимает, что сеть работает и captive-портала нет.
-# Файл блокировки DNS консоли направляет эти два имени на сервер RunX, поэтому к Nintendo запрос не уходит.
-# Адреса с префиксом http:// слушают только порт 80, сертификат для них не выпускается.
-http://conntest.nintendowifi.net, http://ctest.cdn.nintendo.net {
+# Проверка соединения консоли Nintendo Switch: обычный HTTP, порт 80. Форматы описаны в открытой
+# документации по протоколу консоли. Адреса с префиксом http:// слушают только порт 80,
+# сертификат для них не выпускается. Имена направлены на сервер RunX файлом блокировки DNS консоли.
+# conntest: старая проверка, консоль ждёт страницу с текстом «This is test.html page».
+http://conntest.nintendowifi.net {
 	header Content-Type text/html
 	respond "<html><head><title>HTML Page</title></head><body>This is test.html page</body></html>" 200
+}
+
+# ctest: проверка соединения системной программы nifm, консоль ждёт код 200 и текст ok.
+http://ctest.cdn.nintendo.net {
+	header {
+		Content-Type text/plain
+		Cache-Control "max-age=0, no-cache, no-store"
+		Pragma no-cache
+	}
+	respond "ok" 200
+}
+
+# Замер скорости при ручной проверке соединения: скачивание 30 МБ и отправка 1 МБ.
+# Файл ctest/30m создаётся на сервере при развёртывании, см. README.
+http://ctest-dl-lp1.cdn.nintendo.net {
+	handle /30m {
+		header Content-Type text/plain
+		file_server {
+			root /srv/ctest
+		}
+	}
+	respond 404
+}
+
+http://ctest-ul-lp1.cdn.nintendo.net {
+	respond 200
 }

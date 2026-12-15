@@ -10,11 +10,13 @@
     <Project Path="src/RunX.Matchmaking/RunX.Matchmaking.csproj" />
     <Project Path="src/RunX.Presence/RunX.Presence.csproj" />
     <Project Path="src/RunX.Protocol/RunX.Protocol.csproj" />
+    <Project Path="src/RunX.SystemServices/RunX.SystemServices.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RunX.AdminTests/RunX.AdminTests.csproj" />
     <Project Path="tests/RunX.IntegrationTests/RunX.IntegrationTests.csproj" />
     <Project Path="tests/RunX.ProtocolTests/RunX.ProtocolTests.csproj" />
+    <Project Path="tests/RunX.SystemServicesTests/RunX.SystemServicesTests.csproj" />
     <Project Path="tests/RunX.SecurityTests/RunX.SecurityTests.csproj" />
     <Project Path="tests/RunX.UnitTests/RunX.UnitTests.csproj" />
   </Folder>
