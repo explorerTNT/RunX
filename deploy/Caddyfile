@@ -15,3 +15,12 @@
 		respond 404
 	}
 }
+
+# Проверка доступа в интернет консоли Nintendo Switch. Консоль запрашивает эти адреса по обычному HTTP
+# и ждёт страницу с текстом «This is test.html page»: так она понимает, что сеть работает и captive-портала нет.
+# Файл блокировки DNS консоли направляет эти два имени на сервер RunX, поэтому к Nintendo запрос не уходит.
+# Адреса с префиксом http:// слушают только порт 80, сертификат для них не выпускается.
+http://conntest.nintendowifi.net, http://ctest.cdn.nintendo.net {
+	header Content-Type text/html
+	respond "<html><head><title>HTML Page</title></head><body>This is test.html page</body></html>" 200
+}
