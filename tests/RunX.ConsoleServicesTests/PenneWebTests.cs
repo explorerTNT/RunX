@@ -55,6 +55,23 @@ public sealed class PenneWebTests
         Assert.Matches("^[0-9a-f]+$", token);
     }
 
+    [Fact]
+    public async Task NotificationTokens_BodyIsReadWithoutJsonContentType()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        using var pairResponse = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/penne_ids", "{}", GodHost));
+        var id = (await ConsoleTestRequests.ReadJsonAsync(pairResponse)).GetProperty("id").GetString();
+        // Какой заголовок ставит консоль, неизвестно: тело разбирается в любом случае.
+        using var request = ConsoleTestRequests.Json(
+            HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", "{\"id\":\"" + id + "\"}", GodHost)
+            .WithContentType("text/plain");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("{\"id\":\"p0123456789abcdef0123456789abcdef\",\"application_id\":\"0x010000000000003e\"}")]
     [InlineData("{}")]

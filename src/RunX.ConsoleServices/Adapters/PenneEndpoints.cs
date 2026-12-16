@@ -16,6 +16,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using System.Text;
 using Microsoft.AspNetCore.Routing;
 using RunX.ConsoleServices.Domain;
 
@@ -137,14 +138,22 @@ internal static class PenneEndpoints
         return ConsoleResponses.Json(ticket);
     }
 
-    // Тело читается как объект JSON. Не разобралось или не объект: считается пустым.
+    // Наибольшая длина тела с парой: пара занимает меньше двухсот байтов.
+    private const int MaxPairBodyLength = 4096;
+
+    // Тело читается как объект JSON независимо от заголовка Content-Type: какой заголовок ставит
+    // консоль, неизвестно, а ложный отказ заставил бы её заводить новую пару при каждом обращении.
+    // Не разобралось, не объект или слишком длинное: считается пустым.
     private static async Task<JsonElement?> ReadObjectAsync(HttpContext context, CancellationToken cancellationToken)
     {
         try
         {
-            return Body.RequireObject(await Body.ReadJsonAsync(context, cancellationToken));
+            using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: true);
+            var buffer = new char[MaxPairBodyLength + 1];
+            var read = await reader.ReadBlockAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+            return read <= MaxPairBodyLength ? Body.RequireObject(Body.ParseJson(new string(buffer, 0, read))) : null;
         }
-        catch (ConsoleRequestException)
+        catch (Exception exception) when (exception is ConsoleRequestException or IOException or ArgumentException or InvalidOperationException or JsonException)
         {
             return null;
         }
