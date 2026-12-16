@@ -19,6 +19,13 @@ public static class BaasFriendLists
             ["itemsPerPage"] = ItemsPerPage,
         };
 
+    /// <summary>Собирает пустой список приглашений на сервере приглашений друзей.</summary>
+    public static IReadOnlyDictionary<string, object> NoInvitations() =>
+        new Dictionary<string, object>
+        {
+            ["invitations"] = Array.Empty<object>(),
+        };
+
     /// <summary>Собирает связь пользователя с другим пользователем: не друзья.</summary>
     /// <param name="userId">Идентификатор пользователя из пути.</param>
     /// <param name="targetUserId">Идентификатор второго пользователя из пути.</param>

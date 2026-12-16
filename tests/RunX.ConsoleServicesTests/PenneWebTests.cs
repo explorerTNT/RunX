@@ -250,6 +250,20 @@ public sealed class PenneWebTests
     }
 
     [Fact]
+    public async Task Unlink_ReturnsNewAccountIdentifier()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Delete, "/v1/accounts/0123456789abcdef0123456789abcdef/links", "{\"penne_id\":\"p0123456789abcdef\",\"password\":\"x\"}", GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(16, (await ConsoleTestRequests.ReadJsonAsync(response)).GetProperty("nsa_id").GetString()!.Length);
+    }
+
+    [Fact]
     public async Task Revoke_ReturnsOk()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();

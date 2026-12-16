@@ -14,11 +14,16 @@ internal static class BaasFriendEndpoints
 {
     private static readonly string[] Versions = ["/2.0.0", "/1.0.0"];
 
+    /// <summary>Имя сервера приглашений друзей: на нём живёт отдельный путь входящих приглашений.</summary>
+    public const string InvitationsHost = "app.lp1.five.nintendo.net";
+
     /// <summary>Добавляет маршруты друзей.</summary>
     public static void Map(RouteGroupBuilder group)
     {
         ArgumentNullException.ThrowIfNull(group);
 
+        // Приглашений нет: пустой список в конверте настоящего сервера приглашений.
+        group.MapGet("/v2/users/{id}/invitations/inbox", InvitationsAsync).RequireHost(InvitationsHost);
         foreach (var version in Versions)
         {
             group.MapGet($"{version}/users/{{id}}/friends", ListAsync);
@@ -36,6 +41,8 @@ internal static class BaasFriendEndpoints
     }
 
     private static IResult ListAsync() => ConsoleResponses.Json(BaasFriendLists.Empty());
+
+    private static IResult InvitationsAsync() => ConsoleResponses.Json(BaasFriendLists.NoInvitations());
 
     // Связь с другим пользователем: не друзья, заявки не отправлялись.
     private static async Task<IResult> RelationshipAsync(string id, string target, HttpContext context, BaasAccountService users, CancellationToken cancellationToken)

@@ -51,6 +51,7 @@ internal static class PenneEndpoints
         group.MapPost("/v1/immigrate", ImmigrateAsync).RequireHost(Hosts);
         group.MapPost("/v1/accounts/{account}/notification_tokens", TokenAsync).RequireHost(Hosts);
         group.MapPost("/v1/accounts/{account}/links", LinkAsync).RequireHost(Hosts);
+        group.MapDelete("/v1/accounts/{account}/links", UnlinkAsync).RequireHost(Hosts);
         group.MapPost("/v1/links", LinkAsync).RequireHost(Hosts);
         group.MapDelete("/v1/accounts/{account}", RevokeAsync).RequireHost(Hosts);
         group.MapPost("/v1/frontlines", FrontlinesAsync).RequireHost(Hosts);
@@ -112,6 +113,13 @@ internal static class PenneEndpoints
     }
 
     private static IResult RevokeAsync() => ConsoleResponses.Json(PenneResult.Ok);
+
+    // Снятие связи с аккаунтом: ответ тот же, что у связывания, идентификатор новый.
+    private static IResult UnlinkAsync(PenneRegistrationService registrations)
+    {
+        ArgumentNullException.ThrowIfNull(registrations);
+        return ConsoleResponses.Json(registrations.LinkFor(null));
+    }
 
     private static IResult FrontlinesAsync(PenneRegistrationService registrations, TimeProvider clock)
     {
