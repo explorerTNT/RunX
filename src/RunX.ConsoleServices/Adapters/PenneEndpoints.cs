@@ -27,6 +27,12 @@ namespace RunX.ConsoleServices.Adapters;
 /// </summary>
 internal static class PenneEndpoints
 {
+    /// <summary>
+    /// Имя сервера магазина. В нём консоль записывает придуманный ею идентификатор устройства
+    /// для канала уведомлений; вторая запись того же идентификатора идёт в dragons.
+    /// </summary>
+    public const string ShopHost = "beach.hac.lp1.eshop.nintendo.net";
+
     public static readonly string[] Hosts =
     [
         "god.hac.lp1.penne.srv.nintendo.net",
@@ -39,6 +45,7 @@ internal static class PenneEndpoints
     public static void Map(RouteGroupBuilder group)
     {
         ArgumentNullException.ThrowIfNull(group);
+        group.MapPost("/v1/devices/{device}/penne_id/register", RegisterDeviceAsync).RequireHost(ShopHost);
         group.MapPost("/v1/penne_ids", PairAsync).RequireHost(Hosts);
         group.MapPost("/v1/immigrate", ImmigrateAsync).RequireHost(Hosts);
         group.MapPost("/v1/accounts/{account}/notification_tokens", TokenAsync).RequireHost(Hosts);
@@ -49,6 +56,13 @@ internal static class PenneEndpoints
         group.MapPost("/v1/login_tickets", TicketAsync).RequireHost(Hosts);
         group.MapPost("/", FrontlineAsync).RequireHost(PenneRegistrationService.FrontlineHost);
     }
+
+    // Запись идентификатора устройства в магазине. Ответ обязан быть успехом с объектом JSON.
+    // После отказа (404) консоль считает устройство незарегистрированным: токен уведомлений она
+    // регистрирует, но билет не запрашивает и канал не открывает, а привязка аккаунта заканчивается
+    // ошибкой 2154-7023. Пароль консоль придумывает сама, сервер ничего секретного не возвращает.
+    // Тело не читается.
+    private static IResult RegisterDeviceAsync() => ConsoleResponses.Json(new object());
 
     private static IResult PairAsync(PenneRegistrationService registrations)
     {
@@ -92,7 +106,7 @@ internal static class PenneEndpoints
     {
         ArgumentNullException.ThrowIfNull(registrations);
         ArgumentNullException.ThrowIfNull(clock);
-        return ConsoleResponses.Json(new PenneFrontlines(clock.GetUtcNow(), PenneRegistrationService.FrontlineHost, PenneConnectionParams.Default));
+        return ConsoleResponses.Json(new PenneFrontlines(clock.GetUtcNow().ToUnixTimeSeconds(), PenneRegistrationService.FrontlineHost, PenneConnectionParams.Default));
     }
 
     private static IResult TicketAsync(HttpContext context, PenneRegistrationService registrations)

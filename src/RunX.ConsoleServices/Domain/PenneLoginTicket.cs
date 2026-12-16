@@ -15,10 +15,10 @@
  */
 namespace RunX.ConsoleServices.Domain;
 
-/// <summary>Билет на долговременное соединение уведомлений.</summary>
+/// <summary>Билет на долговременное соединение уведомлений. Моменты выдачи и окончания выражены в секундах Unix.</summary>
 public sealed record PenneLoginTicket(
-    DateTimeOffset ExpiresAt,
-    DateTimeOffset IssuedAt,
+    long ExpiresAt,
+    long IssuedAt,
     string FrontlineFqdn,
     PenneConnectionParams PersistentConnectionParamsSimple,
     string Ticket)

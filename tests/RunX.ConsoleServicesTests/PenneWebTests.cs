@@ -9,6 +9,7 @@ namespace RunX.ConsoleServicesTests;
 /// <summary>
 /// Канал уведомлений: регистрация отдаёт пару, токен и билет в JSON с нужными полями,
 /// переселение не поддерживается, связь читает идентификатор из токена аккаунта,
+/// запись идентификатора устройства в магазине отвечает пустым объектом только для имени магазина,
 /// долговременное соединение открывается и остаётся открытым.
 /// </summary>
 public sealed class PenneWebTests
@@ -16,6 +17,7 @@ public sealed class PenneWebTests
     private const string GodHost = "god.hac.lp1.penne.srv.nintendo.net";
     private const string ValHost = "val.hac.lp1.penne.srv.nintendo.net";
     private const string FrontlineHost = "fro-3.hac.lp1.penne.srv.nintendo.net";
+    private const string ShopHost = "beach.hac.lp1.eshop.nintendo.net";
 
     [Fact]
     public async Task PenneIds_ReturnsPair()
@@ -73,6 +75,35 @@ public sealed class PenneWebTests
     }
 
     [Fact]
+    public async Task DevicePenneIdRegister_InShop_ReturnsEmptyObject()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Post, "/v1/devices/0123456789abcdef/penne_id/register", "{\"penne_id\":\"p0123456789abcdef\"}", ShopHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("{}", await ConsoleTestRequests.BodyAsync(response));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(GodHost)]
+    public async Task DevicePenneIdRegister_ForOtherHosts_Returns404(string? host)
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        // Успех на любом имени отнял бы 404 у остальных модулей хоста.
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(HttpMethod.Post, "/v1/devices/0123456789abcdef/penne_id/register", "{}", host));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Frontlines_ReturnsConnectionParameters()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
@@ -83,7 +114,8 @@ public sealed class PenneWebTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await ConsoleTestRequests.ReadJsonAsync(response);
         Assert.Equal(FrontlineHost, json.GetProperty("frontline_fqdn").GetString());
-        Assert.True(json.TryGetProperty("current_time", out _));
+        // Консоль ожидает число секунд, а не строку с датой.
+        Assert.Equal(JsonValueKind.Number, json.GetProperty("current_time").ValueKind);
         var parameters = json.GetProperty("persistent_connection_params_simple");
         Assert.Equal(["awake", "ignore_rst", "retry_count", "rtt_max", "sleep", "wait_sec", "wowl_timeout"], parameters.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
     }
@@ -100,6 +132,9 @@ public sealed class PenneWebTests
         var json = await ConsoleTestRequests.ReadJsonAsync(response);
         Assert.Equal(["expires_at", "frontline_fqdn", "issued_at", "persistent_connection_params_simple", "ticket"], json.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
         Assert.Equal("345600", Assert.Single(response.Headers.GetValues("X-LoginTicket-TTL")));
+        Assert.Equal(JsonValueKind.Number, json.GetProperty("issued_at").ValueKind);
+        Assert.Equal(JsonValueKind.Number, json.GetProperty("expires_at").ValueKind);
+        Assert.Equal(json.GetProperty("issued_at").GetInt64() + 345_600, json.GetProperty("expires_at").GetInt64());
     }
 
     [Fact]

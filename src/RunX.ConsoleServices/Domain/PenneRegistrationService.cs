@@ -56,9 +56,9 @@ public sealed class PenneRegistrationService
     /// <summary>Новый билет на долговременное соединение.</summary>
     public PenneLoginTicket NewTicket()
     {
-        var issued = _clock.GetUtcNow();
+        var issued = _clock.GetUtcNow().ToUnixTimeSeconds();
         return new PenneLoginTicket(
-            issued + PenneLoginTicket.Lifetime,
+            issued + (long)PenneLoginTicket.Lifetime.TotalSeconds,
             issued,
             FrontlineHost,
             PenneConnectionParams.Default,

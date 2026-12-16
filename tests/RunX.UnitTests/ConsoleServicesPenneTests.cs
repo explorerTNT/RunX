@@ -92,8 +92,8 @@ public sealed class ConsoleServicesPenneTests
 
         var ticket = service.NewTicket();
 
-        Assert.Equal(clock.UtcNow, ticket.IssuedAt);
-        Assert.Equal(clock.UtcNow.AddDays(4), ticket.ExpiresAt);
+        Assert.Equal(clock.UtcNow.ToUnixTimeSeconds(), ticket.IssuedAt);
+        Assert.Equal(clock.UtcNow.AddDays(4).ToUnixTimeSeconds(), ticket.ExpiresAt);
         Assert.Equal(PenneRegistrationService.FrontlineHost, ticket.FrontlineFqdn);
         Assert.Equal(40, ticket.Ticket.Length);
         Assert.Equal(PenneConnectionParams.Default, ticket.PersistentConnectionParamsSimple);

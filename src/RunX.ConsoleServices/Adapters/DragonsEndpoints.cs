@@ -39,6 +39,9 @@ internal static class DragonsEndpoints
             group.MapPost($"/{version}/rights/publish_device_linked_elicenses", PublishElicensesAsync);
         }
 
+        // Вторая запись идентификатора устройства для канала уведомлений (первая идёт в магазин).
+        // Ответ обязан быть успехом с объектом JSON, иначе консоль считает устройство незарегистрированным.
+        group.MapPut("/v2/penne_id", RegisterPenneIdAsync).RequireHost(Hosts);
         group.Map("/{**path}", FallbackAsync).RequireHost(Hosts);
     }
 
@@ -50,6 +53,9 @@ internal static class DragonsEndpoints
     private static IResult PublishArchivesAsync() => ConsoleResponses.Json(DragonsResponses.EmptyElicenseArchives());
 
     private static IResult PublishElicensesAsync() => ConsoleResponses.Json(DragonsResponses.EmptyElicenses());
+
+    // Пустой объект: пароль консоль придумывает сама, сервер ничего секретного не возвращает. Тело не читается.
+    private static IResult RegisterPenneIdAsync() => ConsoleResponses.Json(new object());
 
     // Неизвестный маршрут dragons: POST и PUT получают пустой 200, остальные методы 404.
     private static IResult FallbackAsync(HttpContext context) =>

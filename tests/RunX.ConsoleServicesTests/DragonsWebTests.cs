@@ -79,6 +79,20 @@ public sealed class DragonsWebTests
         Assert.Equal("{\"elicenses\":[]}", await ConsoleTestRequests.BodyAsync(response));
     }
 
+    [Fact]
+    public async Task PutPenneId_RegisterDevice_ReturnsEmptyObject()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(HttpMethod.Put, "/v2/penne_id", "{\"penne_id\":\"p0123456789abcdef\"}", DragonsHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(JsonContentType, response.Content.Headers.ContentType?.ToString());
+        Assert.Equal("{}", await ConsoleTestRequests.BodyAsync(response));
+    }
+
     [Theory]
     [InlineData("POST")]
     [InlineData("PUT")]

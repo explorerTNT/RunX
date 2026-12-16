@@ -16,7 +16,8 @@
 namespace RunX.ConsoleServices.Domain;
 
 /// <summary>Адрес сервера долговременного соединения с параметрами подключения.</summary>
+/// <remarks>Время сервера выражено в секундах Unix: консоль ожидает число, а не строку.</remarks>
 public sealed record PenneFrontlines(
-    DateTimeOffset CurrentTime,
+    long CurrentTime,
     string FrontlineFqdn,
     PenneConnectionParams PersistentConnectionParamsSimple);
