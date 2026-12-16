@@ -67,10 +67,11 @@
 
 	# Службы системного слоя: подтверждение устройства, наборы ключей, токены приложений, лицензии,
 	# аккаунты для консоли (baas), сервер аккаунтов со страницей входа (accounts),
-	# канал уведомлений (penne), включая долговременное соединение fro-3.
+	# канал уведомлений (penne), включая долговременное соединение fro-3,
+	# и запись идентификатора устройства для этого канала в магазине (beach).
 	# Запросы идут от процессов из списка перехвата модуля RunX: имя в соединении заменено на имя RunX,
 	# а заголовок Host сохраняет имя Nintendo. Отвечает контейнер host.
-	@console_services host dauth-lp1.ndas.srv.nintendo.net dcert-lp1.ndas.srv.nintendo.net acert-lp1.ndas.srv.nintendo.net aauth-lp1.ndas.srv.nintendo.net aauth.hac.lp1.ndas.srv.nintendo.net dragons.hac.lp1.dragons.nintendo.net dragonst.hac.lp1.dragons.nintendo.net tigers.hac.lp1.dragons.nintendo.net *.baas.nintendo.com accounts.nintendo.com api.accounts.nintendo.com god.hac.lp1.penne.srv.nintendo.net val.hac.penne.srv.nintendo.net val.hac.lp1.penne.srv.nintendo.net fro-3.hac.lp1.penne.srv.nintendo.net
+	@console_services host dauth-lp1.ndas.srv.nintendo.net dcert-lp1.ndas.srv.nintendo.net acert-lp1.ndas.srv.nintendo.net aauth-lp1.ndas.srv.nintendo.net aauth.hac.lp1.ndas.srv.nintendo.net dragons.hac.lp1.dragons.nintendo.net dragonst.hac.lp1.dragons.nintendo.net tigers.hac.lp1.dragons.nintendo.net *.baas.nintendo.com accounts.nintendo.com api.accounts.nintendo.com god.hac.lp1.penne.srv.nintendo.net val.hac.penne.srv.nintendo.net val.hac.lp1.penne.srv.nintendo.net fro-3.hac.lp1.penne.srv.nintendo.net beach.hac.lp1.eshop.nintendo.net
 	handle @console_services {
 		reverse_proxy host:5080
 	}
