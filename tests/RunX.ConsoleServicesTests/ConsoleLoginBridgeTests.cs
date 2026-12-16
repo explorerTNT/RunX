@@ -104,6 +104,9 @@ public sealed class ConsoleLoginBridgeTests
         Assert.DoesNotContain("action=", page, StringComparison.Ordinal);
         Assert.DoesNotContain("<script>alert(1)</script>", page, StringComparison.Ordinal);
         Assert.Contains("\\u003Cscript\\u003E", page, StringComparison.Ordinal);
+        // Запасная страница с формами предлагается только при отказе защищённого соединения.
+        Assert.Contains("id=\"fallback\" hidden", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"/search\"", page, StringComparison.Ordinal);
     }
 
     [Fact]

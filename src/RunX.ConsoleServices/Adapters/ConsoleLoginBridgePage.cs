@@ -33,6 +33,7 @@ internal static class ConsoleLoginBridgePage
             "use strict";
             var endpoint = __ENDPOINT__;
             var parameters = JSON.parse(document.getElementById("runx-parameters").textContent);
+            document.getElementById("fallback-link").href = "/search" + location.search;
             var status = document.getElementById("status");
 
             function showError(intent, message) {
@@ -68,6 +69,13 @@ internal static class ConsoleLoginBridgePage
                 request.setRequestHeader("Accept", "application/json");
                 request.onreadystatechange = function () {
                     if (request.readyState !== 4) {
+                        return;
+                    }
+                    if (request.status === 0) {
+                        // Соединение не установилось: браузер не доверяет сертификату сервера или сеть недоступна.
+                        // Предлагается запасная страница с формами по обычному соединению.
+                        showError(intent, "Защищённое соединение с сервером RunX не удалось.");
+                        document.getElementById("fallback").hidden = false;
                         return;
                     }
                     if (request.status !== 200) {
@@ -131,6 +139,10 @@ internal static class ConsoleLoginBridgePage
             + "<button type=\"submit\">Создать аккаунт</button>"
             + "</form></section>\n"
             + "<p class=\"note\" id=\"status\" role=\"status\"></p>\n"
+            // Запасной вариант показывается, только если защищённое соединение не удалось: адрес открывается
+            // с той же строкой запроса, параметры запроса авторизации сохраняются.
+            + "<p class=\"note\" id=\"fallback\" hidden>Защищённое соединение недоступно. "
+            + "<a id=\"fallback-link\" href=\"/search\">Войти по обычному соединению</a>: пароль уйдёт без шифрования.</p>\n"
             + "</main>\n"
             + "<script type=\"application/json\" id=\"runx-parameters\">"
             + JsonSerializer.Serialize(parameters, JsonOptions)
