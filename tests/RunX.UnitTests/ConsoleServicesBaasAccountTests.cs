@@ -92,15 +92,17 @@ public sealed class ConsoleServicesBaasAccountTests
     }
 
     [Fact]
-    public async Task Login_UnknownDeviceAccount_IsRejected()
+    public async Task Login_UnknownDeviceAccount_IsAdoptedWithPresentedPassword()
     {
         using var context = ConsoleAccountsTestContext.Create();
 
-        var result = await context.BaasLogins.LoginAsync("0123456789abcdef", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null, CancellationToken.None);
+        var first = await context.BaasLogins.LoginAsync("0123456789abcdef", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null, CancellationToken.None);
+        var second = await context.BaasLogins.LoginAsync("0123456789abcdef", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", null, CancellationToken.None);
+        var wrong = await context.BaasLogins.LoginAsync("0123456789abcdef", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", null, CancellationToken.None);
 
-        Assert.Equal(BaasLoginStatus.UnknownDeviceAccount, result.Status);
-        Assert.Null(result.AccessToken);
-        Assert.Null(result.IdToken);
+        Assert.True(first.IsSuccess, $"Вход отклонён: {first.Status}.");
+        Assert.Equal(first.User!["id"], second.User!["id"]);
+        Assert.Equal(BaasLoginStatus.UnknownDeviceAccount, wrong.Status);
     }
 
     [Fact]

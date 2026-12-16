@@ -1,0 +1,133 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using RunX.ConsoleServicesTests.Support;
+
+namespace RunX.ConsoleServicesTests;
+
+/// <summary>
+/// Канал уведомлений: регистрация отдаёт пару, токен и билет в JSON с нужными полями,
+/// переселение не поддерживается, связь читает идентификатор из токена аккаунта,
+/// долговременное соединение открывается и остаётся открытым.
+/// </summary>
+public sealed class PenneWebTests
+{
+    private const string GodHost = "god.hac.lp1.penne.srv.nintendo.net";
+    private const string ValHost = "val.hac.lp1.penne.srv.nintendo.net";
+    private const string FrontlineHost = "fro-3.hac.lp1.penne.srv.nintendo.net";
+
+    [Fact]
+    public async Task PenneIds_ReturnsPair()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/penne_ids", "{}", GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal(["id", "password"], json.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.StartsWith("p", json.GetProperty("id").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NotificationTokens_ReturnsToken()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Empty(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", GodHost)
+                .WithHeader("Authorization", "Bearer header.payload.signature"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal(40, json.GetProperty("notification_token").GetString()!.Length);
+    }
+
+    [Fact]
+    public async Task Links_ReturnsSubjectOfAccountToken()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        var token = "header." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes("""{"sub":"0123456789abcdef"}""")) + ".signature";
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/links", "{\"nsa_id_token\":\"" + token + "\"}", GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal("0123456789abcdef", json.GetProperty("nsa_id").GetString());
+    }
+
+    [Fact]
+    public async Task Immigrate_Returns404()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Post, "/v1/immigrate", GodHost));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Frontlines_ReturnsConnectionParameters()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Post, "/v1/frontlines", ValHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal(FrontlineHost, json.GetProperty("frontline_fqdn").GetString());
+        Assert.True(json.TryGetProperty("current_time", out _));
+        var parameters = json.GetProperty("persistent_connection_params_simple");
+        Assert.Equal(["awake", "ignore_rst", "retry_count", "rtt_max", "sleep", "wait_sec", "wowl_timeout"], parameters.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task LoginTickets_ReturnsTicketWithTtlHeader()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/login_tickets", "{}", ValHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal(["expires_at", "frontline_fqdn", "issued_at", "persistent_connection_params_simple", "ticket"], json.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal("345600", Assert.Single(response.Headers.GetValues("X-LoginTicket-TTL")));
+    }
+
+    [Fact]
+    public async Task Frontline_OpensAndStaysOpen()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        // При полной сборке решения тестовые хосты стартуют параллельно: запас на заголовки большой.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var request = ConsoleTestRequests.Empty(HttpMethod.Post, "/", FrontlineHost).WithHeader("Authorization", "Bearer ticket");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/octet-stream", response.Content.Headers.ContentType?.MediaType);
+        var reading = response.Content.ReadAsStringAsync(timeout.Token);
+        await Task.Delay(500, timeout.Token);
+        Assert.False(reading.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Revoke_ReturnsOk()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Delete, "/v1/accounts/0123456789abcdef0123456789abcdef", GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("ok", (await ConsoleTestRequests.ReadJsonAsync(response)).GetProperty("result").GetString());
+    }
+}

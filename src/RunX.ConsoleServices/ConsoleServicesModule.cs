@@ -77,6 +77,7 @@ public static class ConsoleServicesModule
         services.AddSingleton<DauthChallengeService>();
         services.AddSingleton<DauthTokenService>();
         services.AddSingleton<AauthTokenService>();
+        services.AddSingleton<PenneRegistrationService>();
         AddAccounts(services);
         services.AddHostedService<ConsoleServicesStartupNotice>();
         return options;
@@ -129,6 +130,9 @@ public static class ConsoleServicesModule
         BaasFriendEndpoints.Map(parsed);
         AccountsEndpoints.Map(parsed, parsed);
         ProfileEndpoints.Map(parsed);
+
+        // Канал уведомлений читает тело только при связывании с аккаунтом.
+        PenneEndpoints.Map(parsed);
 
         // Тела запросов лицензий не читаются, поэтому предел размера к ним не относится.
         var licenses = routes.MapGroup(string.Empty).AddEndpointFilter(filter.InvokeAsync);

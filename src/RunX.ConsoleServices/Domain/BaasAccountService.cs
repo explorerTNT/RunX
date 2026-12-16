@@ -77,6 +77,39 @@ public sealed class BaasAccountService
         throw new InvalidOperationException("Генератор не выдал свободные идентификаторы пользователя консоли.");
     }
 
+    /// <summary>
+    /// Принимает аккаунт устройства, которого сервер не знает: создаёт его с предъявлённым паролем
+    /// и новым пользователем консоли. Так консоль продолжает работу после потери временного
+    /// хранилища: она уже сохранила у себя выданные реквизиты и не станет создавать аккаунт заново.
+    /// Чужой существующий аккаунт так не захватить: для существующих записей пароль проверяется как раньше.
+    /// </summary>
+    public async Task<BaasDeviceAccount?> AdoptDeviceAccountAsync(string deviceAccountId, string password, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(deviceAccountId);
+        ArgumentNullException.ThrowIfNull(password);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!ConsoleAccountIds.IsConsoleId(deviceAccountId)
+            || await _store.FindDeviceAccountAsync(deviceAccountId, cancellationToken) is not null)
+        {
+            return null;
+        }
+
+        var now = _clock.GetUtcNow();
+        var userId = NewIdentifier();
+        var device = new BaasDeviceAccount(deviceAccountId, BaasDevicePasswords.Hash(_digest, password), userId, now);
+        var user = BaasUser.CreateDevice(userId, now).WithDeviceAccount(device.Id, now);
+        if (!await _store.TryAddUserAsync(user, cancellationToken))
+        {
+            return null;
+        }
+        if (await _store.TryAddDeviceAccountAsync(device, cancellationToken))
+        {
+            return device;
+        }
+        await _store.DeleteUserAsync(userId, cancellationToken);
+        return null;
+    }
+
     /// <summary>Возвращает пользователя по идентификатору или null.</summary>
     public Task<BaasUser?> FindUserAsync(string userId, CancellationToken cancellationToken)
     {

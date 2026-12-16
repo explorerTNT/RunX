@@ -197,14 +197,17 @@ public sealed class BaasWebTests
     }
 
     [Fact]
-    public async Task Login_UnknownDeviceAccount_Returns400InvalidDeviceAccount()
+    public async Task Login_UnknownDeviceAccount_IsAdoptedThenWrongPasswordIsRejected()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Form(
+        using var adopted = await client.SendAsync(ConsoleTestRequests.Form(
             HttpMethod.Post, "/1.0.0/login", BaasHost, ("id", "0123456789abcdef"), ("password", "foreign-device-password")));
+        using var response = await client.SendAsync(ConsoleTestRequests.Form(
+            HttpMethod.Post, "/1.0.0/login", BaasHost, ("id", "0123456789abcdef"), ("password", "another-device-password")));
 
+        Assert.Equal(HttpStatusCode.OK, adopted.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var json = await ConsoleTestRequests.ReadJsonAsync(response);
         Assert.Equal("invalid_device_account", json.GetProperty("errorCode").GetString());

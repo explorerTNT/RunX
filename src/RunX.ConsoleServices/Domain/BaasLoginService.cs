@@ -198,7 +198,10 @@ public sealed class BaasLoginService
             return null;
         }
 
-        var device = await _store.FindDeviceAccountAsync(deviceAccountId, cancellationToken);
+        // Неизвестный аккаунт устройства принимается с предъявлённым паролем: консоль хранит его у себя
+        // и не создаёт заново, а временное хранилище теряет записи при перезапуске.
+        var device = await _store.FindDeviceAccountAsync(deviceAccountId, cancellationToken)
+            ?? await _users.AdoptDeviceAccountAsync(deviceAccountId, password, cancellationToken);
         return device is not null && BaasDevicePasswords.Verify(_digest, password, device.PasswordHash) ? device : null;
     }
 
