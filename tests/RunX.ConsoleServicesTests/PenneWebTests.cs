@@ -72,22 +72,26 @@ public sealed class PenneWebTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
-    public async Task NotificationTokens_ForeignId_ReturnsToken()
+    [Theory]
+    [InlineData("id")]
+    [InlineData("penne_id")]
+    public async Task NotificationTokens_AcceptBothSpellingsOfIdentifier(string field)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
-        // Идентификатор достался от прежнего сервера. Отказ проверен на консоли: новая пара не заводится,
-        // консоль возвращает 2154-5401, поэтому такой идентификатор принимается.
+        // Аккаунтные запросы прошивки называют поле penne_id, запрос билета id. Отказ проверен на консоли:
+        // новая пара не заводится, консоль возвращает 2154-5401, поэтому identifier принимается любой.
         using var response = await client.SendAsync(
             ConsoleTestRequests.Json(
                 HttpMethod.Post,
                 "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens",
-                "{\"id\":\"nxd00000000-0000-0000-0000-000000000000\",\"application_id\":\"0x010000000000003e\"}",
+                "{\"" + field + "\":\"nxd00000000-0000-0000-0000-000000000000\",\"application_id\":\"0x010000000000003e\"}",
                 GodHost));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var token = (await ConsoleTestRequests.ReadJsonAsync(response)).GetProperty("notification_token").GetString()!;
+        Assert.Matches("^[0-9a-f]{36}$", token);
     }
 
     [Fact]

@@ -76,6 +76,7 @@ internal static class PenneEndpoints
 
     // Токен выдаётся для любого непустого идентификатора. Строгая проверка проверена на консоли
     // и отвергнута: после отказа 401 консоль не заводит новую пару, а возвращает ошибку 2154-5401.
+    // В аккаунтных запросах поле называется penne_id.
     private static async Task<IResult> TokenAsync(
         HttpContext context,
         PenneRegistrationService registrations,
@@ -84,7 +85,7 @@ internal static class PenneEndpoints
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
         var json = await ReadObjectAsync(context, cancellationToken);
-        return StringProperty(json, "id") is { Length: > 0 }
+        return Identifier(json) is { Length: > 0 }
             ? ConsoleResponses.Json(registrations.NewToken())
             : ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
     }
@@ -128,7 +129,7 @@ internal static class PenneEndpoints
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
         var json = await ReadObjectAsync(context, cancellationToken);
-        if (StringProperty(json, "id") is not { Length: > 0 } || StringProperty(json, "password") is not { Length: > 0 })
+        if (Identifier(json) is not { Length: > 0 } || StringProperty(json, "password") is not { Length: > 0 })
         {
             return ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
         }
@@ -158,6 +159,9 @@ internal static class PenneEndpoints
             return null;
         }
     }
+
+    // Идентификатор пары: прошивка пишет его как id в запросе билета и как penne_id в аккаунтных запросах.
+    private static string? Identifier(JsonElement? json) => StringProperty(json, "id") ?? StringProperty(json, "penne_id");
 
     private static string? StringProperty(JsonElement? json, string name) =>
         json is { ValueKind: JsonValueKind.Object } body
