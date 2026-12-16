@@ -34,7 +34,7 @@ public sealed class PenneWebTests
     }
 
     [Fact]
-    public async Task NotificationTokens_ReturnsTokenForIssuedId()
+    public async Task NotificationTokens_ReturnsTokenForAnyId()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
@@ -72,17 +72,32 @@ public sealed class PenneWebTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("{\"id\":\"p0123456789abcdef0123456789abcdef\",\"application_id\":\"0x010000000000003e\"}")]
-    [InlineData("{}")]
-    public async Task NotificationTokens_UnknownId_Returns401(string body)
+    [Fact]
+    public async Task NotificationTokens_ForeignId_ReturnsToken()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
-        // Идентификатор выдан другим сервером: консоль должна завести новую пару у этого.
+        // Идентификатор достался от прежнего сервера. Отказ проверен на консоли: новая пара не заводится,
+        // консоль возвращает 2154-5401, поэтому такой идентификатор принимается.
         using var response = await client.SendAsync(
-            ConsoleTestRequests.Json(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", body, GodHost));
+            ConsoleTestRequests.Json(
+                HttpMethod.Post,
+                "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens",
+                "{\"id\":\"nxd00000000-0000-0000-0000-000000000000\",\"application_id\":\"0x010000000000003e\"}",
+                GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task NotificationTokens_WithoutId_Returns401()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", "{}", GodHost));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(401, (await ConsoleTestRequests.ReadJsonAsync(response)).GetProperty("status").GetInt32());
@@ -185,15 +200,30 @@ public sealed class PenneWebTests
         Assert.Equal(json.GetProperty("issued_at").GetInt64() + 345_600, json.GetProperty("expires_at").GetInt64());
     }
 
-    [Theory]
-    [InlineData("{\"id\":\"p0123456789abcdef0123456789abcdef\",\"password\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}")]
-    [InlineData("{}")]
-    public async Task LoginTickets_UnknownPair_Returns401(string body)
+    [Fact]
+    public async Task LoginTickets_ForeignPair_ReturnsTicket()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/login_tickets", body, ValHost));
+        // Пара досталась от прежнего сервера: отказ консоль не преобразует в новую пару.
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Post,
+                "/v1/login_tickets",
+                "{\"id\":\"nxd00000000-0000-0000-0000-000000000000\",\"password\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+                ValHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LoginTickets_WithoutPair_Returns401()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/login_tickets", "{}", ValHost));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

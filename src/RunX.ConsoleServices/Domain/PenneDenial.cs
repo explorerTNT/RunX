@@ -15,7 +15,7 @@
  */
 namespace RunX.ConsoleServices.Domain;
 
-/// <summary>Отказ канала уведомлений: пара не выдавалась этим сервером. В теле только код состояния.</summary>
+/// <summary>Отказ канала уведомлений: в запросе нет идентификатора или пароля. В теле только код состояния.</summary>
 public sealed record PenneDenial(int Status)
 {
     /// <summary>Отказ с кодом 401.</summary>

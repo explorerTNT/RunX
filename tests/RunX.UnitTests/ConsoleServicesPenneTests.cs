@@ -59,21 +59,6 @@ public sealed class ConsoleServicesPenneTests
     }
 
     [Fact]
-    public void IssuedPair_IsTheOnlyAcceptedOne()
-    {
-        var service = new PenneRegistrationService(new SequentialConsoleRandom(), new ManualTimeProvider());
-
-        var pair = service.NewPair();
-
-        Assert.True(service.IsIssued(pair.Id));
-        Assert.True(service.Verify(pair.Id, pair.Password));
-        Assert.False(service.IsIssued("p0123456789abcdef0123456789abcdef"));
-        Assert.False(service.IsIssued(null));
-        Assert.False(service.Verify(pair.Id, "another-password"));
-        Assert.False(service.Verify("p0123456789abcdef0123456789abcdef", pair.Password));
-    }
-
-    [Fact]
     public void NewToken_Is36LowercaseHexDigits()
     {
         var service = new PenneRegistrationService(new SequentialConsoleRandom(), new ManualTimeProvider());

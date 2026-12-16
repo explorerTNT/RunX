@@ -20,9 +20,8 @@ using RunX.ConsoleServices.Ports;
 namespace RunX.ConsoleServices.Domain;
 
 /// <summary>
-/// Выдача регистраций канала уведомлений. Токены и билеты случайные и ни с чем не связаны: серверу
-/// не нужно знать консоль по этим данным. Пары идентификатор и пароль запоминаются, пока процесс жив,
-/// чтобы отвергать пары, выданные другим сервером. Долговременное соединение пока не обслуживается.
+/// Выдача регистраций канала уведомлений. Пары, токены и билеты случайные и ни с чем не связаны:
+/// серверу не нужно знать консоль по этим данным, а долговременное соединение пока не обслуживается.
 /// </summary>
 public sealed class PenneRegistrationService
 {
@@ -34,7 +33,6 @@ public sealed class PenneRegistrationService
 
     private readonly IConsoleRandom _random;
     private readonly TimeProvider _clock;
-    private readonly Dictionary<string, string> _issued = [];
 
     public PenneRegistrationService(IConsoleRandom random, TimeProvider clock)
     {
@@ -46,52 +44,11 @@ public sealed class PenneRegistrationService
 
     /// <summary>
     /// Новая пара идентификатора и пароля. Незнакомый идентификатор не отказ, а новая пара.
-    /// Выданные пары запоминаются в памяти процесса: только с ними консоль получает токен и билет.
     /// </summary>
-    public PennePair NewPair()
-    {
-        var pair = new PennePair(IdPrefix + NewHex(IdLength - IdPrefix.Length), BaasDevicePasswords.New(_random));
-        lock (_issued)
-        {
-            _issued[pair.Id] = pair.Password;
-        }
-
-        return pair;
-    }
+    public PennePair NewPair() => new(IdPrefix + NewHex(IdLength - IdPrefix.Length), BaasDevicePasswords.New(_random));
 
     /// <summary>Новый токен уведомлений: 36 шестнадцатеричных цифр.</summary>
     public PenneNotificationToken NewToken() => new(NewHex(TokenLength));
-
-    /// <summary>
-    /// Выдан ли идентификатор этим сервером. Чужой идентификатор не принимается: консоль получает отказ
-    /// и заводит новую пару, поэтому идентичность с прежнего сервера не мешает регистрации заново.
-    /// </summary>
-    public bool IsIssued(string? id)
-    {
-        if (string.IsNullOrEmpty(id))
-        {
-            return false;
-        }
-
-        lock (_issued)
-        {
-            return _issued.ContainsKey(id);
-        }
-    }
-
-    /// <summary>Совпадает ли пара с выданной этим сервером.</summary>
-    public bool Verify(string? id, string? password)
-    {
-        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(password))
-        {
-            return false;
-        }
-
-        lock (_issued)
-        {
-            return _issued.TryGetValue(id, out var secret) && secret == password;
-        }
-    }
 
     /// <summary>Идентификатор аккаунта из токена аккаунта, если его удалось разобрать; иначе новый.</summary>
     public PenneLink LinkFor(string? accountToken)

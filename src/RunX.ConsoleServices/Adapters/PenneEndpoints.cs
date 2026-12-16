@@ -74,8 +74,8 @@ internal static class PenneEndpoints
     // Переселение регистрации не поддерживается: консоль продолжает с новой парой.
     private static IResult ImmigrateAsync() => ConsoleResponses.Json(new object(), StatusCodes.Status404NotFound);
 
-    // Токен выдаётся только для пары, выданной этим сервером. Чужому идентификатору отказ 401:
-    // так консоль с прежнего сервера заводит новую пару и проходит регистрацию заново.
+    // Токен выдаётся для любого непустого идентификатора. Строгая проверка проверена на консоли
+    // и отвергнута: после отказа 401 консоль не заводит новую пару, а возвращает ошибку 2154-5401.
     private static async Task<IResult> TokenAsync(
         HttpContext context,
         PenneRegistrationService registrations,
@@ -84,7 +84,7 @@ internal static class PenneEndpoints
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
         var json = await ReadObjectAsync(context, cancellationToken);
-        return registrations.IsIssued(StringProperty(json, "id"))
+        return StringProperty(json, "id") is { Length: > 0 }
             ? ConsoleResponses.Json(registrations.NewToken())
             : ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
     }
@@ -119,7 +119,7 @@ internal static class PenneEndpoints
         return ConsoleResponses.Json(new PenneFrontlines(clock.GetUtcNow().ToUnixTimeSeconds(), PenneRegistrationService.FrontlineHost, PenneConnectionParams.Default));
     }
 
-    // Билет выдаётся только для пары, выданной этим сервером.
+    // Билет выдаётся для любой непустой пары: отказ консоль не преобразует в новую пару (см. токен).
     private static async Task<IResult> TicketAsync(
         HttpContext context,
         PenneRegistrationService registrations,
@@ -128,7 +128,7 @@ internal static class PenneEndpoints
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
         var json = await ReadObjectAsync(context, cancellationToken);
-        if (!registrations.Verify(StringProperty(json, "id"), StringProperty(json, "password")))
+        if (StringProperty(json, "id") is not { Length: > 0 } || StringProperty(json, "password") is not { Length: > 0 })
         {
             return ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
         }
