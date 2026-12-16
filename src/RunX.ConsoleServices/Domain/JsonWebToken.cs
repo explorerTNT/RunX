@@ -18,7 +18,7 @@ public sealed class JsonWebToken
     /// <summary>Тип токена в заголовке.</summary>
     public const string HeaderType = "JWT";
 
-    /// <summary>Алгоритм подписи в заголовке: RSASSA-PKCS1-v1_5 с SHA-256.</summary>
+    /// <summary>Алгоритм подписи RSASSA-PKCS1-v1_5 с SHA-256.</summary>
     public const string Algorithm = "RS256";
 
     private const char Separator = '.';
@@ -60,6 +60,39 @@ public sealed class JsonWebToken
 
     /// <summary>Не выводит токен.</summary>
     public override string ToString() => $"JsonWebToken {{ Length = {Compact.Length} }}";
+
+    /// <summary>
+    /// Разбирает токен, полученный от консоли: три части в base64url. Подпись не
+    /// проверяется: содержимое заголовка и полезной нагрузки тоже не проверяется.
+    /// </summary>
+    /// <exception cref="FormatException">Строка не является токеном из трёх частей или подпись не в base64url.</exception>
+    public static JsonWebToken Parse(string compact)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(compact);
+
+        JsonWebToken token;
+        try
+        {
+            token = new JsonWebToken(compact, []);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new FormatException("Токен состоит из трёх частей, разделённых точками.", exception);
+        }
+
+        var signaturePart = compact[(token.SigningInput.Length + 1)..];
+        byte[] signature;
+        try
+        {
+            signature = Base64Url.DecodeFromChars(signaturePart);
+        }
+        catch (FormatException exception)
+        {
+            throw new FormatException("Подпись токена не является записью base64url.", exception);
+        }
+
+        return new JsonWebToken(compact, signature);
+    }
 
     private JsonElement Read(int part)
     {

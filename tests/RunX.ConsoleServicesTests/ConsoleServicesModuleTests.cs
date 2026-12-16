@@ -66,9 +66,10 @@ public sealed class ConsoleServicesModuleTests
         Assert.StartsWith("-----BEGIN PRIVATE KEY-----", File.ReadAllText(app.Options.KeyPath), StringComparison.Ordinal);
 
         var notices = logs.Records.Where(record => record.Category == typeof(ConsoleServicesStartupNotice).FullName).ToList();
-        Assert.Equal(2, notices.Count);
+        Assert.Equal(3, notices.Count);
         Assert.Contains("Службы консоли запущены", notices[0].Message, StringComparison.Ordinal);
         Assert.Contains("Создан новый ключ", notices[1].Message, StringComparison.Ordinal);
+        Assert.Contains("в памяти процесса", notices[2].Message, StringComparison.Ordinal);
         Assert.DoesNotContain(app.Options.KeyPath, notices[1].Message, StringComparison.Ordinal);
     }
 
@@ -148,38 +149,54 @@ public sealed class ConsoleServicesModuleTests
         await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { Logs = logs });
         using var client = app.CreateClient();
         const string marker = "SECRET-MARKER-7f3a9c";
+        // Идентификатор в пути (шестнадцатеричные цифры, как у настоящих идентификаторов консоли).
+        const string pathMarker = "5ec12e7a9d0c3b4f";
 
-        await SendMarkedRequestsAsync(client, marker);
+        await SendMarkedRequestsAsync(client, marker, pathMarker);
         await app.StopAsync();
 
-        // Журнал запросов: уровень Debug, только метод, путь и код ответа.
+        // Журнал запросов: уровень Debug, только метод, путь с именами параметров и код ответа.
         var requests = logs.Records
             .Where(record => record.Category == ConsoleEndpointFilter.Category)
             .Select(record => (record.Level, record.Message))
             .ToList();
         Assert.All(requests, record => Assert.Equal(LogLevel.Debug, record.Level));
         Assert.Equal(
-        [
-            "HTTP POST /v8/challenge: 200",
-            "HTTP POST /v8/device_auth_tokens: 400",
-            "HTTP POST /v8/device_auth_tokens: 400",
-            "HTTP POST /v8/device_auth_tokens: 400",
-            "HTTP POST /v5/application_auth_token: 200",
-            "HTTP POST /v5/application_auth_token: 400",
-            "HTTP POST /v2/elicenses/exercise: 200",
-            "HTTP POST /v2/elicenses/unknown_route: 200",
-            "HTTP GET /v1/time: 200",
-        ],
-        requests.Select(record => record.Message));
+            [
+                "HTTP POST /v8/challenge: 200",
+                "HTTP POST /v8/device_auth_tokens: 400",
+                "HTTP POST /v8/device_auth_tokens: 400",
+                "HTTP POST /v8/device_auth_tokens: 400",
+                "HTTP POST /v5/application_auth_token: 200",
+                "HTTP POST /v5/application_auth_token: 400",
+                "HTTP POST /v2/elicenses/exercise: 200",
+                "HTTP POST /v2/elicenses/unknown_route: 200",
+                "HTTP GET /v1/time: 200",
+                "HTTP POST /1.0.0/application/token: 200",
+                "HTTP POST /1.0.0/devices/snapshot: 200",
+                "HTTP POST /1.0.0/login: 400",
+                "HTTP POST /1.0.0/federation: 400",
+                "HTTP PATCH /1.0.0/users/{id}: 404",
+                "HTTP GET /2.0.0/users/{id}/friends: 200",
+                "HTTP PUT /1.0.0/push_channels/{user}/{device}: 200",
+                "HTTP GET /1/{image}: 200",
+                "HTTP POST /connect/1.0.0/authorize: 400",
+                "HTTP POST /connect/1.0.0/api/token: 400",
+                "HTTP GET /2.0.0/users/me: 401",
+            ],
+            requests.Select(record => record.Message));
 
         // Ни одна категория хоста не получает тела и заголовки запросов: ни в сообщениях, ни в исключениях.
         Assert.DoesNotContain(logs.Records, record => record.Message.Contains(marker, StringComparison.Ordinal));
         Assert.DoesNotContain(logs.Records, record => record.Message.Contains("Bearer", StringComparison.Ordinal));
         Assert.Contains(logs.Records, record => record.Message.Contains("Request finished", StringComparison.Ordinal));
+
+        // Журнал служб консоли не получает и значений параметров пути.
+        Assert.DoesNotContain(requests, record => record.Message.Contains(pathMarker, StringComparison.Ordinal));
     }
 
     // Запросы с маркером в теле и в заголовке по всем службам, включая отказы разбора.
-    private static async Task SendMarkedRequestsAsync(HttpClient client, string marker)
+    private static async Task SendMarkedRequestsAsync(HttpClient client, string marker, string pathMarker)
     {
         var requests = new List<HttpRequestMessage>
         {
@@ -193,6 +210,18 @@ public sealed class ConsoleServicesModuleTests
             ConsoleTestRequests.Json(HttpMethod.Post, "/v2/elicenses/exercise", "{\"elicense_ids\":[\"" + marker + "\"]}", ConsoleServicesTestApp.DragonsHost),
             ConsoleTestRequests.Json(HttpMethod.Post, "/v2/elicenses/unknown_route", "{\"na_id\":\"" + marker + "\"}", ConsoleServicesTestApp.DragonsHost),
             ConsoleTestRequests.Empty(HttpMethod.Get, "/v1/time", ConsoleServicesTestApp.AauthHost),
+            ConsoleTestRequests.Form(HttpMethod.Post, "/1.0.0/application/token", ConsoleServicesTestApp.BaasHost, ("grantType", "public_client"), ("assertion", marker)),
+            ConsoleTestRequests.Json(HttpMethod.Post, "/1.0.0/devices/snapshot", "{\"userIds\":[\"" + marker + "\"]}", ConsoleServicesTestApp.BaasHost),
+            ConsoleTestRequests.Form(HttpMethod.Post, "/1.0.0/login", ConsoleServicesTestApp.BaasHost, ("id", marker), ("password", marker)),
+            ConsoleTestRequests.Form(HttpMethod.Post, "/1.0.0/federation", ConsoleServicesTestApp.BaasHost, ("id", marker), ("password", marker), ("idp", "nintendoAccount"), ("idToken", marker)),
+            ConsoleTestRequests.Json(HttpMethod.Patch, "/1.0.0/users/" + pathMarker, "{\"nickname\":\"" + marker + "\"}", ConsoleServicesTestApp.BaasHost),
+            ConsoleTestRequests.Empty(HttpMethod.Get, "/2.0.0/users/" + pathMarker + "/friends", ConsoleServicesTestApp.BaasHost),
+            ConsoleTestRequests.Json(HttpMethod.Put, "/1.0.0/push_channels/" + pathMarker + "/" + pathMarker, "{\"service\":\"" + marker + "\",\"deviceToken\":\"" + marker + "\"}", ConsoleServicesTestApp.BaasHost),
+            ConsoleTestRequests.Empty(HttpMethod.Get, "/1/" + pathMarker, ConsoleServicesTestApp.CdnImageHost),
+            ConsoleTestRequests.Form(HttpMethod.Post, "/connect/1.0.0/authorize", ConsoleServicesTestApp.AccountsHost,
+                ("nickname", marker), ("password", marker), ("client_id", "c"), ("redirect_uri", "nintendo://account.nx.sys"), ("response_type", "code")),
+            ConsoleTestRequests.Form(HttpMethod.Post, "/connect/1.0.0/api/token", ConsoleServicesTestApp.AccountsHost, ("grant_type", "refresh_token"), ("refresh_token", marker)),
+            ConsoleTestRequests.Empty(HttpMethod.Get, "/2.0.0/users/me", ConsoleServicesTestApp.ApiAccountsHost),
         };
 
         foreach (var request in requests)

@@ -12,8 +12,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Аккаунты RunX: страница входа консоли регистрирует и проверяет аккаунты через Identity. -->
+    <ProjectReference Include="..\RunX.Identity\RunX.Identity.csproj" />
+    <!-- Страница входа ограничивается той же политикой скорости, что и панель. -->
+    <ProjectReference Include="..\RunX.Admin\RunX.Admin.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="RunX.UnitTests" />
     <InternalsVisibleTo Include="RunX.ConsoleServicesTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Стандартные аватары встроены в сборку: консоль не загружает ничего извне. -->
+    <EmbeddedResource Include="Assets\avatar-256.jpg" />
+    <EmbeddedResource Include="Assets\avatar-512.jpg" />
   </ItemGroup>
 
 </Project>

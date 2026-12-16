@@ -15,8 +15,10 @@ public sealed class DauthEdgeTokenWebTests
     private const string InvalidParameterJson =
         "{\"errors\":[{\"code\":\"0014\",\"message\":\"Invalid parameter in request.\"}]}";
 
-    [Fact]
-    public async Task EdgeTokens_V8Json_ReturnsTokenPerRequest()
+    [Theory]
+    [InlineData("/v8/edge_tokens")]
+    [InlineData("/v8/edge_token")]
+    public async Task EdgeTokens_V8Json_ReturnsTokenPerRequest(string path)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
@@ -24,7 +26,7 @@ public sealed class DauthEdgeTokenWebTests
         var body = "{\"challenge\":\"" + challenge + "\",\"mac\":\"AAAA\",\"token_requests\":[{\"client_id\":\"" + ConsoleTestFlow.ClientId
             + "\",\"vendor_id\":\"akamai\"},{\"client_id\":\"" + ConsoleTestFlow.SecondClientId + "\",\"vendor_id\":\"cloudflare\"}]}";
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v8/edge_token", body, DauthHost));
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, path, body, DauthHost));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json; charset=utf-8", response.Content.Headers.ContentType?.ToString());
@@ -66,28 +68,32 @@ public sealed class DauthEdgeTokenWebTests
         Assert.False(string.IsNullOrEmpty(json.GetProperty("dtoken").GetString()));
     }
 
-    [Fact]
-    public async Task EdgeTokens_MissingVendorId_Returns400()
+    [Theory]
+    [InlineData("/v8/edge_tokens")]
+    [InlineData("/v8/edge_token")]
+    public async Task EdgeTokens_MissingVendorId_Returns400(string path)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
         var challenge = await ConsoleTestFlow.RequestChallengeAsync(client);
         var body = "{\"challenge\":\"" + challenge + "\",\"token_requests\":[{\"client_id\":\"" + ConsoleTestFlow.ClientId + "\"}]}";
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v8/edge_token", body, DauthHost));
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, path, body, DauthHost));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(InvalidParameterJson, await ConsoleTestRequests.BodyAsync(response));
     }
 
-    [Fact]
-    public async Task EdgeTokens_UnknownChallenge_Returns400ChallengeExpired()
+    [Theory]
+    [InlineData("/v8/edge_tokens")]
+    [InlineData("/v8/edge_token")]
+    public async Task EdgeTokens_UnknownChallenge_Returns400ChallengeExpired(string path)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
         var body = "{\"challenge\":\"AAAA\",\"token_requests\":[{\"client_id\":\"" + ConsoleTestFlow.ClientId + "\",\"vendor_id\":\"llnw\"}]}";
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v8/edge_token", body, DauthHost));
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, path, body, DauthHost));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var json = await ConsoleTestRequests.ReadJsonAsync(response);

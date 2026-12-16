@@ -17,6 +17,9 @@ public sealed class ConsoleRequests
     /// <summary>Наибольшая длина строкового поля запроса.</summary>
     public const int MaxFieldLength = 256;
 
+    /// <summary>Наибольшая длина поля, несущего токен (JWT занимает один-два килобайта).</summary>
+    public const int MaxTokenLength = 8 * 1024;
+
     /// <summary>Наибольшее число запросов токенов в одном теле.</summary>
     public const int MaxTokenRequests = 32;
 
@@ -46,12 +49,26 @@ public sealed class ConsoleRequests
             using var reader = new StreamReader(
                 context.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: true);
             var text = await reader.ReadToEndAsync(cancellationToken);
-            using var document = JsonDocument.Parse(text);
-            return document.RootElement.Clone();
+            return ParseJson(text);
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
         {
             // Ошибка разбора может содержать кусок тела: в журнал она не попадает.
+            throw Invalid();
+        }
+    }
+
+    /// <summary>Разбирает текст JSON. Не разобрался: отказ.</summary>
+    public JsonElement ParseJson(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
             throw Invalid();
         }
     }
@@ -113,11 +130,14 @@ public sealed class ConsoleRequests
     }
 
     /// <summary>Возвращает непустое строковое свойство разумной длины; иначе отказ.</summary>
-    public string RequireString(JsonElement element, string name)
+    public string RequireString(JsonElement element, string name) => RequireString(element, name, MaxFieldLength);
+
+    /// <summary>Возвращает непустое строковое свойство не длиннее <paramref name="maxLength"/>; иначе отказ.</summary>
+    public string RequireString(JsonElement element, string name, int maxLength)
     {
         var value = RequireProperty(element, name);
         var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        if (IsAcceptable(text))
+        if (IsAcceptable(text, maxLength))
         {
             return text!;
         }
@@ -133,15 +153,44 @@ public sealed class ConsoleRequests
     }
 
     /// <summary>Возвращает непустое значение поля формы разумной длины; иначе отказ.</summary>
-    public string RequireString(IFormCollection form, string name)
+    public string RequireString(IFormCollection form, string name) => RequireString(form, name, MaxFieldLength);
+
+    /// <summary>Возвращает непустое значение поля формы не длиннее <paramref name="maxLength"/>; иначе отказ.</summary>
+    public string RequireString(IFormCollection form, string name, int maxLength)
     {
         ArgumentNullException.ThrowIfNull(form);
-        if (form.TryGetValue(name, out var values) && IsAcceptable(values.ToString()))
+        if (form.TryGetValue(name, out var values) && IsAcceptable(values.ToString(), maxLength))
         {
             return values.ToString();
         }
 
         throw Invalid();
+    }
+
+    /// <summary>
+    /// Возвращает значение поля формы или null, если поля нет или оно пустое. Слишком
+    /// длинное значение: отказ.
+    /// </summary>
+    public string? OptionalString(IFormCollection form, string name, int maxLength)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        if (!form.TryGetValue(name, out var values))
+        {
+            return null;
+        }
+
+        var text = values.ToString();
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        if (!IsAcceptable(text, maxLength))
+        {
+            throw Invalid();
+        }
+
+        return text;
     }
 
     /// <summary>Возвращает значение поля формы как true, если оно равно <c>true</c> без учёта регистра.</summary>
@@ -153,5 +202,6 @@ public sealed class ConsoleRequests
 
     private ConsoleRequestException Invalid() => new(_invalidParameterCode, InvalidParameterMessage);
 
-    private static bool IsAcceptable(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= MaxFieldLength;
+    private static bool IsAcceptable(string? value, int maxLength) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
 }

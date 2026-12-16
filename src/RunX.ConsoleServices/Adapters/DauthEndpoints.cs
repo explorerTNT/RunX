@@ -38,6 +38,8 @@ internal static class DauthEndpoints
 
         group.MapPost("/v8/challenge", ChallengeAsync);
         group.MapPost("/v8/device_auth_tokens", DeviceTokensAsync);
+        // Консоль вызывает имя во множественном числе; единственное число оставлено для прежних прошивок.
+        group.MapPost("/v8/edge_tokens", EdgeTokensAsync);
         group.MapPost("/v8/edge_token", EdgeTokensAsync);
     }
 

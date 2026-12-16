@@ -8,20 +8,25 @@ using Microsoft.Extensions.Hosting;
 using RunX.ConsoleServices.Adapters;
 using RunX.ConsoleServices.Domain;
 using RunX.ConsoleServices.Ports;
+using RunX.Identity;
+using RunX.Identity.Adapters.Memory;
+using RunX.Identity.Domain;
+using RunX.Identity.Ports;
 
 namespace RunX.ConsoleServices;
 
 /// <summary>
 /// Фабрика конфигурации ConsoleServices: единственное место, где ядро соединяется с адаптерами.
-/// Ядро (домен и порты) не ссылается на адаптеры, поэтому хранилище вызовов, ключ подписи,
-/// источник случайности и время заменяются без правки ядра: достаточно зарегистрировать другие
-/// реализации портов до вызова <see cref="AddConsoleServices(IServiceCollection, IConfiguration, IHostEnvironment)"/>.
+/// Ядро (домен и порты) не ссылается на адаптеры, поэтому хранилища вызовов и аккаунтов,
+/// ключ подписи, источник случайности и время заменяются без правки ядра: достаточно
+/// зарегистрировать другие реализации портов до вызова
+/// <see cref="AddConsoleServices(IServiceCollection, IConfiguration, IHostEnvironment)"/>.
 /// </summary>
 /// <remarks>
-/// Набор по умолчанию: вызовы в памяти процесса, ключ RSA 2048 из PEM-файла (создаётся, если
-/// файла нет), системный стойкий генератор, системные часы. Подключение в две строки:
-/// <c>builder.Services.AddConsoleServices(builder.Configuration)</c> до <c>Build()</c> и
-/// <c>app.MapConsoleServices()</c> после него.
+/// Набор по умолчанию: вызовы, аккаунты консоли, коды и сессии в памяти процесса, ключ
+/// RSA 2048 из PEM-файла (создаётся, если файла нет), системный стойкий генератор,
+/// системные часы. Подключение в две строки: <c>builder.Services.AddConsoleServices(builder.Configuration)</c>
+/// до <c>Build()</c> и <c>app.MapConsoleServices()</c> после него.
 /// </remarks>
 public static class ConsoleServicesModule
 {
@@ -61,17 +66,49 @@ public static class ConsoleServicesModule
         services.AddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IConsoleRandom, SystemConsoleRandom>();
+        services.AddSingleton<IConsoleDigest, SystemConsoleDigest>();
         services.AddSingleton<IDauthChallengeStore, InMemoryDauthChallengeStore>();
         services.AddSingleton(keySource);
         // Через фабрику: контейнер освобождает ключ подписи при остановке хоста.
         services.AddSingleton<ITokenSigner>(_ => signer);
         services.AddSingleton<JwtWriter>();
         services.AddSingleton(JsonWebKeySet.FromSigner(signer));
+        services.AddSingleton<ConsoleIssuerKeys>();
         services.AddSingleton<DauthChallengeService>();
         services.AddSingleton<DauthTokenService>();
         services.AddSingleton<AauthTokenService>();
+        AddAccounts(services);
         services.AddHostedService<ConsoleServicesStartupNotice>();
         return options;
+    }
+
+    /// <summary>
+    /// Службы привязки аккаунта RunX: хранилища в памяти процесса, токены, пользователи
+    /// консоли, коды и профили. Аккаунты RunX приходят из Identity: если хост ещё не
+    /// подключил хранилища Identity (в RunX.Infrastructure их пока нет), работает
+    /// временное хранилище в памяти. Защита форм от подделки запросов регистрируется
+    /// здесь же, чтобы модуль работал и без панели; настройки защиты задаёт панель.
+    /// </summary>
+    private static void AddAccounts(IServiceCollection services)
+    {
+        services.TryAddSingleton(_ => IdentityModule.CreateServices(InMemoryIdentityStores.Create()));
+        services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().Registration);
+        services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().SignIn);
+        services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().AccountDirectory);
+
+        services.AddSingleton<IBaasAccountStore, InMemoryBaasAccountStore>();
+        services.AddSingleton<IAuthorizationCodeStore, InMemoryAuthorizationCodeStore>();
+        services.AddSingleton<AccountTokenReader>();
+        services.AddSingleton<BaasTokenService>();
+        services.AddSingleton<BaasAccountService>();
+        services.AddSingleton<BaasLoginService>();
+        services.AddSingleton<AccountTokenIssuer>();
+        services.AddSingleton<AccountTokenService>();
+        services.AddSingleton<AccountAuthorizationService>();
+        services.AddSingleton<AccountProfileService>();
+        services.AddSingleton<ConsoleAvatarImage>();
+        services.AddSingleton<ConsoleAntiforgeryFilter>();
+        services.AddAntiforgery();
     }
 
     /// <summary>Добавляет маршруты служб консоли. Вызывается после <c>Build()</c>, порядок относительно панели не важен.</summary>
@@ -88,10 +125,21 @@ public static class ConsoleServicesModule
         CertificateEndpoints.Map(parsed);
         DauthEndpoints.Map(parsed);
         AauthEndpoints.Map(parsed);
+        BaasEndpoints.Map(parsed);
+        BaasFriendEndpoints.Map(parsed);
+        AccountsEndpoints.Map(parsed, parsed);
+        ProfileEndpoints.Map(parsed);
 
         // Тела запросов лицензий не читаются, поэтому предел размера к ним не относится.
         var licenses = routes.MapGroup(string.Empty).AddEndpointFilter(filter.InvokeAsync);
         DragonsEndpoints.Map(licenses);
+
+        // Изображение профиля приходит в base64: ему нужен больший предел тела.
+        var uploads = routes.MapGroup(string.Empty)
+            .AddEndpointFilter(filter.InvokeAsync)
+            .WithMetadata(new ConsoleRequestSizeLimit(BaasUserEndpoints.UploadBodyLimit));
+        BaasUserEndpoints.Map(parsed, uploads);
+        AvatarEndpoints.Map(parsed);
         return routes;
     }
 

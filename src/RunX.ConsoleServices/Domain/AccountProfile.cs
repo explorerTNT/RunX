@@ -1,0 +1,57 @@
+namespace RunX.ConsoleServices.Domain;
+
+/// <summary>
+/// Профиль аккаунта на сервере аккаунтов (<c>GET /2.0.0/users/me</c>). Поля перечислены
+/// явно, как у настоящего ответа. Почты у аккаунта RunX нет, подписка не продаётся,
+/// поэтому флаги почты и членства выключены, а согласия с условиями приняты, иначе
+/// консоль требует принять их заново.
+/// </summary>
+public static class AccountProfile
+{
+    /// <summary>Собирает профиль.</summary>
+    /// <param name="nintendoAccountId">Идентификатор аккаунта для консоли (NaID): поле <c>id</c>.</param>
+    /// <param name="nickname">Ник аккаунта RunX.</param>
+    public static IReadOnlyDictionary<string, object?> From(string nintendoAccountId, string nickname)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(nintendoAccountId);
+        ArgumentNullException.ThrowIfNull(nickname);
+        return new Dictionary<string, object?>
+        {
+            ["id"] = nintendoAccountId,
+            ["nickname"] = nickname,
+            ["screenName"] = nickname,
+            ["loginId"] = null,
+            ["email"] = string.Empty,
+            ["emailVerified"] = false,
+            ["emailOptedIn"] = false,
+            ["eachEmailOptedIn"] = new Dictionary<string, object>(),
+            ["agreedTerms"] = new Dictionary<string, object> { ["EULA"] = true, ["privacyPolicy"] = true },
+            ["termsAgreementRequired"] = false,
+            ["phoneNumberEnabled"] = false,
+            ["summary"] = new Dictionary<string, object>
+            {
+                ["nintendo"] = new Dictionary<string, object> { ["hasMembership"] = false },
+            },
+            ["birthday"] = ConsoleProfile.Birthday,
+            ["gender"] = ConsoleProfile.Gender,
+            ["country"] = ConsoleProfile.Country,
+            ["language"] = ConsoleProfile.Language,
+            ["region"] = null,
+            ["timezone"] = new Dictionary<string, object>
+            {
+                ["id"] = ConsoleProfile.TimezoneId,
+                ["name"] = ConsoleProfile.TimezoneName,
+                ["utcOffset"] = ConsoleProfile.TimezoneOffset,
+                ["utcOffsetSeconds"] = ConsoleProfile.TimezoneOffsetSeconds,
+            },
+            ["analyticsOptedIn"] = false,
+            ["analyticsPermissions"] = new Dictionary<string, object>(),
+            ["clientFriendsOptedIn"] = true,
+            ["isChild"] = false,
+            ["iconUri"] = string.Empty,
+            ["links"] = new Dictionary<string, object>(),
+            ["createdAt"] = 0,
+            ["updatedAt"] = 0,
+        };
+    }
+}

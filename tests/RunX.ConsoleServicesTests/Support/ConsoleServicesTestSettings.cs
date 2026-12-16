@@ -18,4 +18,7 @@ internal sealed record ConsoleServicesTestSettings
 
     /// <summary>Собирает журнал всех категорий от уровня Trace, когда задан.</summary>
     public CapturingLoggerProvider? Logs { get; init; }
+
+    /// <summary>Лимит запросов страницы входа с одного адреса в минуту, как у панели. По умолчанию 300.</summary>
+    public int PageRequestsPerMinute { get; init; } = 300;
 }

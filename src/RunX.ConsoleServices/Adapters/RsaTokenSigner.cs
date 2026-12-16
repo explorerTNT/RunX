@@ -37,6 +37,11 @@ public sealed class RsaTokenSigner : ITokenSigner, IDisposable
     public byte[] Sign(ReadOnlySpan<byte> data) => _rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 
     /// <inheritdoc />
+    public bool Verify(ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature) =>
+        signature.Length == _rsa.KeySize / 8
+        && _rsa.VerifyData(data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+
+    /// <inheritdoc />
     public RsaPublicNumbers ExportPublicNumbers()
     {
         var parameters = _rsa.ExportParameters(includePrivateParameters: false);

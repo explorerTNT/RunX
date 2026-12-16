@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Text;
 using RunX.ConsoleServices.Ports;
 
 namespace RunX.ConsoleServices.Domain;
@@ -13,6 +15,19 @@ internal static class TokenIdentifier
     {
         ArgumentNullException.ThrowIfNull(random);
         return Format(random.NextBytes(16));
+    }
+
+    /// <summary>
+    /// Выводит стабильный идентификатор из значения и метки: первые 16 байт дайджеста.
+    /// Так один ключ подписи получает разные идентификаторы у разных издателей, и они
+    /// не меняются, пока ключ не сменился.
+    /// </summary>
+    public static string Derive(IConsoleDigest digest, string value, string label)
+    {
+        ArgumentNullException.ThrowIfNull(digest);
+        ArgumentException.ThrowIfNullOrEmpty(value);
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        return Format(digest.Sha256(Encoding.UTF8.GetBytes(value + ":" + label)));
     }
 
     /// <summary>Собирает идентификатор из первых 16 байт; остальные байты не используются.</summary>

@@ -14,6 +14,16 @@ public sealed record JsonWebKeySet(IReadOnlyList<JsonWebKey> Keys)
     public static JsonWebKeySet FromSigner(ITokenSigner signer)
     {
         ArgumentNullException.ThrowIfNull(signer);
+        return FromSigner(signer, signer.Kid);
+    }
+
+    /// <summary>Собирает набор из ключа подписи модуля под идентификатором заданного издателя.</summary>
+    /// <param name="signer">Ключ подписи модуля.</param>
+    /// <param name="kid">Идентификатор ключа издателя: тот же, что в заголовке токенов издателя.</param>
+    public static JsonWebKeySet FromSigner(ITokenSigner signer, string kid)
+    {
+        ArgumentNullException.ThrowIfNull(signer);
+        ArgumentException.ThrowIfNullOrEmpty(kid);
 
         var numbers = signer.ExportPublicNumbers();
         return new JsonWebKeySet(
@@ -21,7 +31,7 @@ public sealed record JsonWebKeySet(IReadOnlyList<JsonWebKey> Keys)
             new JsonWebKey(
                 "RSA",
                 JsonWebToken.Algorithm,
-                signer.Kid,
+                kid,
                 "sig",
                 Base64Url.EncodeToString(numbers.Modulus.Span),
                 Base64Url.EncodeToString(numbers.Exponent.Span)),

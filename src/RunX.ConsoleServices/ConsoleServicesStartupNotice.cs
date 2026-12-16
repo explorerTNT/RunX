@@ -21,7 +21,7 @@ public sealed class ConsoleServicesStartupNotice(
         ArgumentNullException.ThrowIfNull(keySource);
         ArgumentNullException.ThrowIfNull(logger);
 
-        logger.LogInformation("Службы консоли запущены: подтверждение устройства, наборы ключей, токены приложений, лицензии.");
+        logger.LogInformation("Службы консоли запущены: подтверждение устройства, наборы ключей, токены приложений, лицензии, аккаунты для консоли.");
 
         if (options.KeyPath is null)
         {
@@ -31,6 +31,10 @@ public sealed class ConsoleServicesStartupNotice(
         {
             logger.LogInformation("Создан новый ключ подписи токенов консоли и сохранён в файл.");
         }
+
+        logger.LogInformation(
+            "Аккаунты RunX для консоли, аккаунты устройства и коды авторизации хранятся в памяти процесса: "
+            + "после перезапуска привязку аккаунта на консоли нужно повторить. Боевое хранилище появится в RunX.Infrastructure.");
 
         return Task.CompletedTask;
     }
