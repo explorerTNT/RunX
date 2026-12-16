@@ -83,6 +83,13 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
             return new ValueTask<bool>(false);
         }
 
+        // Ключ короче настроенной длины означает обрезанную запись: без этой проверки ключ вывелся бы
+        // ровно той же длины и совпал с обрезанным хешем, если отброшенный символ был каноническим.
+        if (hash.Hash.Length < _keyLength)
+        {
+            return new ValueTask<bool>(false);
+        }
+
         var computed = Rfc2898DeriveBytes.Pbkdf2(
             password, hash.Salt.Span, hash.Iterations!.Value, HashAlgorithmName.SHA256, hash.Hash.Length);
         var matches = CryptographicOperations.FixedTimeEquals(computed, hash.Hash.Span);

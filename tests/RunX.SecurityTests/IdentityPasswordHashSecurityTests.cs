@@ -90,6 +90,21 @@ public class IdentityPasswordHashSecurityTests
     }
 
     [Fact]
+    public async Task Verify_RejectsHashShorterThanConfiguredKey()
+    {
+        var hasher = new Pbkdf2PasswordHasher(FastOptions);
+        var hash = await hasher.HashAsync(Password, CancellationToken.None);
+
+        // Ключ обрезан на один байт и заново закодирован: запись корректна, но ключ короче настроенной длины.
+        // Раньше такой хеш проходил проверку: ключ выводился ровно длины хеша и совпадал с обрезанным.
+        var parts = hash.ToPhcString().Split('$');
+        parts[4] = Base64Url.EncodeToString(hash.Hash.Span[..^1]);
+        var truncated = PasswordHash.Parse(string.Join('$', parts));
+
+        Assert.False(await hasher.VerifyAsync(Password, truncated, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Verify_RejectsCorruptedHashWithoutThrowing()
     {
         var hasher = new Pbkdf2PasswordHasher(FastOptions);
@@ -119,7 +134,7 @@ public class IdentityPasswordHashSecurityTests
             // Искажённая строка либо не разбирается вовсе, либо не проходит проверку пароля.
             if (parsed)
             {
-                Assert.False(await hasher.VerifyAsync(Password, corruptedHash!, CancellationToken.None));
+                Assert.False(await hasher.VerifyAsync(Password, corruptedHash!, CancellationToken.None), value);
             }
             else
             {
@@ -154,5 +169,7 @@ public class IdentityPasswordHashSecurityTests
         string.Join('$', parts.Select((part, position) => position == index ? value : part));
 
     // Меняет последний символ на соседний в алфавите base64url, сохраняя каноническую запись.
-    private static string Flip(string value) => value[..^1] + (value[^1] == 'A' ? 'Q' : 'A');
+    // Первый символ меняется всегда: у него шесть значимых бит, поэтому байты меняются при любой длине.
+    // Последний символ не годится: в нём может быть только два значимых бита, и замена ничего не меняет.
+    private static string Flip(string value) => (value[0] == 'A' ? "B" : "A") + value[1..];
 }
