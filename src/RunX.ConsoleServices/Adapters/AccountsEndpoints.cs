@@ -224,19 +224,11 @@ internal static class AccountsEndpoints
             _ => Optional(form, "session_token"),
         };
 
-    // Код уходит в адрес возврата дважды: в строке запроса и во фрагменте. Какой из них
-    // разбирает апплет консоли, по открытым данным не выяснено. Заголовок задаётся строкой
-    // без разбора адреса: класс Uri нормализует неизвестную схему и добавляет косую черту.
     private static IResult Redirect(HttpContext context, AuthorizationCode code, string codeValue)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var query = "code=" + Uri.EscapeDataString(codeValue)
-            + (code.State.Length > 0 ? "&state=" + Uri.EscapeDataString(code.State) : string.Empty)
-            + "&session_state=" + Uri.EscapeDataString(code.SessionState);
-        var separator = code.RedirectUri.Contains('?') ? "&" : "?";
-        // Заголовок задаётся строкой без разбора адреса: типизированное свойство и класс Uri
-        // нормализуют неизвестную схему и добавляют косую черту к адресу консоли.
-        context.Response.Headers[HeaderNames.Location] = code.RedirectUri + separator + query + "#" + query;
+        // Заголовок задаётся строкой без разбора адреса: адрес возврата собирает AccountCallback.
+        context.Response.Headers[HeaderNames.Location] = AccountCallback.Location(code, codeValue);
         return Results.StatusCode(StatusCodes.Status302Found);
     }
 
@@ -274,7 +266,7 @@ internal static class AccountsEndpoints
 
     // Параметры запроса авторизации: из строки запроса или из скрытых полей формы.
     // Поля самой формы (вид отправки, ник, пароль, маркер защиты) параметрами не являются.
-    private static IReadOnlyDictionary<string, string>? ReadParameters(IEnumerable<KeyValuePair<string, StringValues>> source)
+    internal static IReadOnlyDictionary<string, string>? ReadParameters(IEnumerable<KeyValuePair<string, StringValues>> source)
     {
         try
         {
@@ -288,5 +280,5 @@ internal static class AccountsEndpoints
         }
     }
 
-    private static string Join(StringValues values) => StringValues.IsNullOrEmpty(values) ? string.Empty : values.ToString()!;
+    internal static string Join(StringValues values) => StringValues.IsNullOrEmpty(values) ? string.Empty : values.ToString()!;
 }

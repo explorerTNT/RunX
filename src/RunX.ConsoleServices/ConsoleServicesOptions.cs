@@ -9,6 +9,9 @@ public sealed record ConsoleServicesOptions
     /// <summary>Имя секции конфигурации.</summary>
     public const string SectionName = "ConsoleServices";
 
+    /// <summary>Имя политики межсайтовых запросов для моста входа в браузере консоли.</summary>
+    public const string BrowserBridgeCorsPolicy = "RunXConsoleLoginBridge";
+
     /// <summary>
     /// Путь к файлу закрытого ключа RSA в PEM. Относительный путь считается от корневого каталога
     /// приложения. Если файла нет, ключ создаётся и сохраняется по этому пути. Без пути в среде
@@ -23,4 +26,18 @@ public sealed record ConsoleServicesOptions
     /// выясняется на устройстве: настройка позволяет сменить вариант без пересборки.
     /// </summary>
     public bool FederationKeepsUserId { get; init; }
+
+    /// <summary>
+    /// Адрес сервера RunX по HTTPS для моста входа в браузере консоли, например
+    /// <c>https://runx.example.com</c>, без завершающей косой черты. Страница входа в браузере консоли
+    /// открывается по обычному HTTP, и её сценарий отправляет пароль на этот адрес по HTTPS.
+    /// Null (по умолчанию): мост выключен, страница доступна только обычной формой.
+    /// </summary>
+    public string? BrowserBridgeOrigin { get; init; }
+
+    /// <summary>
+    /// Источники страницы входа, которым разрешено обращаться к мосту (заголовок Origin), например
+    /// <c>http://runx.google.com</c>. Пусто при выключенном мосте.
+    /// </summary>
+    public IReadOnlyList<string> BrowserBridgePageOrigins { get; init; } = [];
 }

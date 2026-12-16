@@ -21,4 +21,7 @@ internal sealed record ConsoleServicesTestSettings
 
     /// <summary>Лимит запросов страницы входа с одного адреса в минуту, как у панели. По умолчанию 300.</summary>
     public int PageRequestsPerMinute { get; init; } = 300;
+
+    /// <summary>Адрес сервера RunX для моста входа в браузере консоли; null: мост выключен.</summary>
+    public string? BrowserBridgeOrigin { get; init; }
 }

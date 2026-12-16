@@ -56,7 +56,11 @@ public static class ConsoleServicesModule
         ArgumentNullException.ThrowIfNull(environment);
 
         var bound = configuration.GetSection(ConsoleServicesOptions.SectionName).Get<ConsoleServicesOptions>() ?? new ConsoleServicesOptions();
-        var options = bound with { KeyPath = NormalizeKeyPath(bound.KeyPath, environment.ContentRootPath) };
+        var options = bound with
+        {
+            KeyPath = NormalizeKeyPath(bound.KeyPath, environment.ContentRootPath),
+            BrowserBridgeOrigin = NormalizeBridgeOrigin(bound.BrowserBridgeOrigin),
+        };
 
         // Ключ читается или создаётся здесь, а не при первом запросе: плохой ключ или неописуемый
         // каталог останавливают хост при запуске с понятной причиной.
@@ -78,7 +82,7 @@ public static class ConsoleServicesModule
         services.AddSingleton<DauthTokenService>();
         services.AddSingleton<AauthTokenService>();
         services.AddSingleton<PenneRegistrationService>();
-        AddAccounts(services);
+        AddAccounts(services, options);
         services.AddHostedService<ConsoleServicesStartupNotice>();
         return options;
     }
@@ -90,7 +94,7 @@ public static class ConsoleServicesModule
     /// временное хранилище в памяти. Защита форм от подделки запросов регистрируется
     /// здесь же, чтобы модуль работал и без панели; настройки защиты задаёт панель.
     /// </summary>
-    private static void AddAccounts(IServiceCollection services)
+    private static void AddAccounts(IServiceCollection services, ConsoleServicesOptions options)
     {
         services.TryAddSingleton(_ => IdentityModule.CreateServices(InMemoryIdentityStores.Create()));
         services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().Registration);
@@ -110,6 +114,16 @@ public static class ConsoleServicesModule
         services.AddSingleton<ConsoleAvatarImage>();
         services.AddSingleton<ConsoleAntiforgeryFilter>();
         services.AddAntiforgery();
+
+        // Мост входа в браузере консоли принимает запросы со страницы, открытой по другому адресу.
+        if (options.BrowserBridgeOrigin is not null)
+        {
+            services.AddCors(cors => cors.AddPolicy(
+                ConsoleServicesOptions.BrowserBridgeCorsPolicy,
+                policy => policy.WithOrigins([.. options.BrowserBridgePageOrigins])
+                    .WithMethods(HttpMethods.Post)
+                    .WithHeaders("Content-Type", "Accept")));
+        }
     }
 
     /// <summary>Добавляет маршруты служб консоли. Вызывается после <c>Build()</c>, порядок относительно панели не важен.</summary>
@@ -129,6 +143,7 @@ public static class ConsoleServicesModule
         BaasEndpoints.Map(parsed);
         BaasFriendEndpoints.Map(parsed);
         AccountsEndpoints.Map(parsed, parsed);
+        ConsoleLoginBridgeEndpoints.Map(parsed, routes.ServiceProvider.GetRequiredService<ConsoleServicesOptions>());
         ProfileEndpoints.Map(parsed);
 
         // Канал уведомлений читает тело только при связывании с аккаунтом.
@@ -145,6 +160,27 @@ public static class ConsoleServicesModule
         BaasUserEndpoints.Map(parsed, uploads);
         AvatarEndpoints.Map(parsed);
         return routes;
+    }
+
+    /// <summary>
+    /// Адрес сервера RunX для моста входа: только https и без завершающей косой черты. Иначе хост
+    /// не запускается: пароль не должен уходить по обычному HTTP на сервер RunX.
+    /// </summary>
+    private static string? NormalizeBridgeOrigin(string? origin)
+    {
+        if (origin is null)
+        {
+            return null;
+        }
+
+        var trimmed = origin.TrimEnd('/');
+        if (!trimmed.StartsWith("https://", StringComparison.Ordinal) || trimmed.Length == "https://".Length)
+        {
+            throw new InvalidOperationException(
+                "ConsoleServices:BrowserBridgeOrigin должен начинаться с https://, например https://runx.example.com.");
+        }
+
+        return trimmed;
     }
 
     private static ITokenKeySource CreateKeySource(ConsoleServicesOptions options, IHostEnvironment environment)

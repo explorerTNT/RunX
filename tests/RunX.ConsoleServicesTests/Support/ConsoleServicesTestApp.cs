@@ -118,6 +118,13 @@ internal sealed class ConsoleServicesTestApp : IAsyncDisposable
             values["ConsoleServices:KeyPath"] = keyPath;
         }
 
+        // Мост включается адресом сервера RunX; страница моста открыта на адресе, разрешённом браузером консоли.
+        if (settings.BrowserBridgeOrigin is { } bridgeOrigin)
+        {
+            values["ConsoleServices:BrowserBridgeOrigin"] = bridgeOrigin;
+            values["ConsoleServices:BrowserBridgePageOrigins:0"] = ConsoleLoginBridgeTests.PageOrigin;
+        }
+
         configuration.AddInMemoryCollection(values);
 
         // Адрес задаётся после сбора конфигурации: UseUrls пишет ключ в неё же.
@@ -158,6 +165,7 @@ internal sealed class ConsoleServicesTestApp : IAsyncDisposable
             configureServices?.Invoke(builder.Services);
 
             var app = builder.Build();
+            app.UseConsoleServices();
             app.UseRateLimiter();
             app.MapConsoleServices();
             await app.StartAsync();

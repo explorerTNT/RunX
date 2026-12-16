@@ -38,6 +38,8 @@ builder.Services.AddConsoleServices(builder.Configuration);
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+// Мост входа в браузере консоли: страница открыта по другому адресу, чем сервер RunX.
+app.UseConsoleServices();
 app.UseAdmin();
 app.MapAdmin();
 app.MapConsoleServices();

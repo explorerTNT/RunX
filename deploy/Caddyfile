@@ -42,6 +42,14 @@
 		reverse_proxy host:5080
 	}
 
+	# Мост входа для браузера консоли: страница входа открыта по обычному HTTP, её сценарий отправляет
+	# учётные данные сюда по HTTPS (список адресов браузера запросы из JavaScript не ограничивает).
+	# Отвечает контейнер host.
+	@console_bridge path /runx/*
+	handle @console_bridge {
+		reverse_proxy host:5080
+	}
+
 	# Пока сервисов RunX нет, остальное отвечает 404.
 	handle {
 		respond 404
@@ -139,8 +147,10 @@ http://ctest-ul-lp1.cdn.nintendo.net {
 # Обычный HTTP: сертификат не нужен, проверка сертификатов в консоли не отключается.
 # Форма входа отправляется на тот же путь, иначе переход не пройдёт список браузера. Отвечает контейнер host.
 http://runx.google.com {
-	@search path /search
-	handle @search {
+	# /search: страница с формами по обычному HTTP (пароль уходит открытым текстом).
+	# /translate: страница моста, пароль уходит по HTTPS из сценария страницы.
+	@console_pages path /search /translate
+	handle @console_pages {
 		reverse_proxy host:5080
 	}
 	respond 404
