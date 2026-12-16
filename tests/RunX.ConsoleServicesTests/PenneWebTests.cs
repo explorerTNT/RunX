@@ -34,18 +34,41 @@ public sealed class PenneWebTests
     }
 
     [Fact]
-    public async Task NotificationTokens_ReturnsToken()
+    public async Task NotificationTokens_ReturnsTokenForIssuedId()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        using var pairResponse = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/penne_ids", "{}", GodHost));
+        var id = (await ConsoleTestRequests.ReadJsonAsync(pairResponse)).GetProperty("id").GetString();
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Post,
+                "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens",
+                "{\"id\":\"" + id + "\",\"application_id\":\"0x010000000000003e\"}",
+                GodHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        var token = json.GetProperty("notification_token").GetString()!;
+        Assert.Equal(36, token.Length);
+        Assert.Matches("^[0-9a-f]+$", token);
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"p0123456789abcdef0123456789abcdef\",\"application_id\":\"0x010000000000003e\"}")]
+    [InlineData("{}")]
+    public async Task NotificationTokens_UnknownId_Returns401(string body)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
+        // Идентификатор выдан другим сервером: консоль должна завести новую пару у этого.
         using var response = await client.SendAsync(
-            ConsoleTestRequests.Empty(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", GodHost)
-                .WithHeader("Authorization", "Bearer header.payload.signature"));
+            ConsoleTestRequests.Json(HttpMethod.Post, "/v1/accounts/0123456789abcdef0123456789abcdef/notification_tokens", body, GodHost));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var json = await ConsoleTestRequests.ReadJsonAsync(response);
-        Assert.Equal(40, json.GetProperty("notification_token").GetString()!.Length);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(401, (await ConsoleTestRequests.ReadJsonAsync(response)).GetProperty("status").GetInt32());
     }
 
     [Fact]
@@ -109,7 +132,8 @@ public sealed class PenneWebTests
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Post, "/v1/frontlines", ValHost));
+        // Адрес канала консоль запрашивает методом GET.
+        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/v1/frontlines", ValHost));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await ConsoleTestRequests.ReadJsonAsync(response);
@@ -125,8 +149,15 @@ public sealed class PenneWebTests
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
+        using var pairResponse = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/penne_ids", "{}", GodHost));
+        var pair = await ConsoleTestRequests.ReadJsonAsync(pairResponse);
 
-        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/login_tickets", "{}", ValHost));
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Post,
+                "/v1/login_tickets",
+                "{\"id\":\"" + pair.GetProperty("id").GetString() + "\",\"password\":\"" + pair.GetProperty("password").GetString() + "\"}",
+                ValHost));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await ConsoleTestRequests.ReadJsonAsync(response);
@@ -135,6 +166,19 @@ public sealed class PenneWebTests
         Assert.Equal(JsonValueKind.Number, json.GetProperty("issued_at").ValueKind);
         Assert.Equal(JsonValueKind.Number, json.GetProperty("expires_at").ValueKind);
         Assert.Equal(json.GetProperty("issued_at").GetInt64() + 345_600, json.GetProperty("expires_at").GetInt64());
+    }
+
+    [Theory]
+    [InlineData("{\"id\":\"p0123456789abcdef0123456789abcdef\",\"password\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}")]
+    [InlineData("{}")]
+    public async Task LoginTickets_UnknownPair_Returns401(string body)
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v1/login_tickets", body, ValHost));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

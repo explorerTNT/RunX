@@ -11,6 +11,7 @@ namespace RunX.ConsoleServicesTests;
 public sealed class DragonsWebTests
 {
     private const string DragonsHost = ConsoleServicesTestApp.DragonsHost;
+    private const string ValHost = "val.hac.lp1.penne.srv.nintendo.net";
     private const string JsonContentType = "application/json; charset=utf-8";
 
     [Theory]
@@ -91,6 +92,27 @@ public sealed class DragonsWebTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(JsonContentType, response.Content.Headers.ContentType?.ToString());
         Assert.Equal("{}", await ConsoleTestRequests.BodyAsync(response));
+    }
+
+    [Fact]
+    public async Task PostPenneId_ReturnsPairAcceptedByPenne()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Json(HttpMethod.Post, "/v2/penne_id", "{}", DragonsHost));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(JsonContentType, response.Content.Headers.ContentType?.ToString());
+        var pair = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal(["id", "password"], pair.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
+        using var ticket = await client.SendAsync(
+            ConsoleTestRequests.Json(
+                HttpMethod.Post,
+                "/v1/login_tickets",
+                "{\"id\":\"" + pair.GetProperty("id").GetString() + "\",\"password\":\"" + pair.GetProperty("password").GetString() + "\"}",
+                ValHost));
+        Assert.Equal(HttpStatusCode.OK, ticket.StatusCode);
     }
 
     [Theory]

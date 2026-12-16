@@ -22,8 +22,8 @@ using RunX.ConsoleServices.Domain;
 namespace RunX.ConsoleServices.Adapters;
 
 /// <summary>
-/// Канал уведомлений (Penne): регистрация консоли. Тела запросов не читаются, кроме токена аккаунта
-/// при связывании, и в журнал не попадают.
+/// Канал уведомлений (Penne): регистрация консоли. Тела запросов читаются только чтобы узнать
+/// идентификатор и пароль пары либо токен аккаунта при связывании; в журнал они не попадают.
 /// </summary>
 internal static class PenneEndpoints
 {
@@ -53,15 +53,15 @@ internal static class PenneEndpoints
         group.MapPost("/v1/links", LinkAsync).RequireHost(Hosts);
         group.MapDelete("/v1/accounts/{account}", RevokeAsync).RequireHost(Hosts);
         group.MapPost("/v1/frontlines", FrontlinesAsync).RequireHost(Hosts);
+        // Адрес канала консоль запрашивает методом GET.
+        group.MapGet("/v1/frontlines", FrontlinesAsync).RequireHost(Hosts);
         group.MapPost("/v1/login_tickets", TicketAsync).RequireHost(Hosts);
         group.MapPost("/", FrontlineAsync).RequireHost(PenneRegistrationService.FrontlineHost);
     }
 
-    // Запись идентификатора устройства в магазине. Ответ обязан быть успехом с объектом JSON.
-    // После отказа (404) консоль считает устройство незарегистрированным: токен уведомлений она
-    // регистрирует, но билет не запрашивает и канал не открывает, а привязка аккаунта заканчивается
-    // ошибкой 2154-7023. Пароль консоль придумывает сама, сервер ничего секретного не возвращает.
-    // Тело не читается.
+    // Запись идентификатора устройства в магазине. Ответ обязан быть успехом с объектом JSON:
+    // после отказа консоль считает устройство незарегистрированным и заводит идентификатор заново.
+    // Пароль консоль придумывает сама, сервер ничего секретного не возвращает. Тело не читается.
     private static IResult RegisterDeviceAsync() => ConsoleResponses.Json(new object());
 
     private static IResult PairAsync(PenneRegistrationService registrations)
@@ -73,10 +73,19 @@ internal static class PenneEndpoints
     // Переселение регистрации не поддерживается: консоль продолжает с новой парой.
     private static IResult ImmigrateAsync() => ConsoleResponses.Json(new object(), StatusCodes.Status404NotFound);
 
-    private static IResult TokenAsync(PenneRegistrationService registrations)
+    // Токен выдаётся только для пары, выданной этим сервером. Чужому идентификатору отказ 401:
+    // так консоль с прежнего сервера заводит новую пару и проходит регистрацию заново.
+    private static async Task<IResult> TokenAsync(
+        HttpContext context,
+        PenneRegistrationService registrations,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
-        return ConsoleResponses.Json(registrations.NewToken());
+        var json = await ReadObjectAsync(context, cancellationToken);
+        return registrations.IsIssued(StringProperty(json, "id"))
+            ? ConsoleResponses.Json(registrations.NewToken())
+            : ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
     }
 
     private static async Task<IResult> LinkAsync(
@@ -109,14 +118,44 @@ internal static class PenneEndpoints
         return ConsoleResponses.Json(new PenneFrontlines(clock.GetUtcNow().ToUnixTimeSeconds(), PenneRegistrationService.FrontlineHost, PenneConnectionParams.Default));
     }
 
-    private static IResult TicketAsync(HttpContext context, PenneRegistrationService registrations)
+    // Билет выдаётся только для пары, выданной этим сервером.
+    private static async Task<IResult> TicketAsync(
+        HttpContext context,
+        PenneRegistrationService registrations,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(registrations);
+        var json = await ReadObjectAsync(context, cancellationToken);
+        if (!registrations.Verify(StringProperty(json, "id"), StringProperty(json, "password")))
+        {
+            return ConsoleResponses.Json(PenneDenial.Unauthorized, StatusCodes.Status401Unauthorized);
+        }
+
         var ticket = registrations.NewTicket();
         context.Response.Headers[PenneLoginTicket.TtlHeader] = ((long)PenneLoginTicket.Lifetime.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return ConsoleResponses.Json(ticket);
     }
+
+    // Тело читается как объект JSON. Не разобралось или не объект: считается пустым.
+    private static async Task<JsonElement?> ReadObjectAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Body.RequireObject(await Body.ReadJsonAsync(context, cancellationToken));
+        }
+        catch (ConsoleRequestException)
+        {
+            return null;
+        }
+    }
+
+    private static string? StringProperty(JsonElement? json, string name) =>
+        json is { ValueKind: JsonValueKind.Object } body
+        && body.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 
     // Долговременное соединение: сервер пока держит его открытым и ничего не отправляет.
     // Обрыв сразу после открытия консоль считает ошибкой канала, поэтому ждём закрытия со стороны консоли.
