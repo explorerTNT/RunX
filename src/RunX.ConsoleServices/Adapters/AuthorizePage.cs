@@ -83,7 +83,7 @@ public static class AuthorizePage
                 + "<input id=\"register-repeat\" name=\"passwordRepeat\" type=\"password\" maxlength=\"256\" autocomplete=\"new-password\" required>"
             : string.Empty;
         return "<section class=\"card\"><h2>" + title + "</h2>" + error
-            + "<form method=\"post\" action=\"" + FormAction + "\">" + hidden
+            + "<form method=\"post\" action=\"" + WebUtility.HtmlEncode(model.FormAction) + "\">" + hidden
             + "<label for=\"" + intent + "-nickname\">Ник</label>"
             + "<input id=\"" + intent + "-nickname\" name=\"nickname\" value=\"" + WebUtility.HtmlEncode(model.Nickname)
             + "\" maxlength=\"16\" autocomplete=\"username\" required>"

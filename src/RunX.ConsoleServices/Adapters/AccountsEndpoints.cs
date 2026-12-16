@@ -32,6 +32,17 @@ internal static class AccountsEndpoints
     /// <summary>Путь набора ключей издателя Accounts.</summary>
     public const string CertificatesPath = "/1.0.0/certificates";
 
+    /// <summary>
+    /// Путь страницы входа для браузера консоли. Браузер пускает только адреса из своего списка,
+    /// среди них адрес поиска Google по обычному HTTP. Модуль заменяет адрес страницы на
+    /// <c>http://…/search?…</c> с параметрами запроса авторизации, поэтому страница входа и отправка
+    /// формы доступны и по этому пути.
+    /// </summary>
+    public const string SearchAliasPath = "/search";
+
+    /// <summary>Адрес отправки формы на пути для браузера консоли: знак вопроса обязателен для списка браузера.</summary>
+    public const string SearchAliasFormAction = "/search?runx";
+
     private const string InvalidRequestMessage =
         "Запрос авторизации неполный: вернитесь на консоль и начните привязку аккаунта заново.";
 
@@ -50,10 +61,14 @@ internal static class AccountsEndpoints
         ArgumentNullException.ThrowIfNull(forms);
 
         group.MapGet(AuthorizePath, AuthorizePageAsync);
+        group.MapGet(SearchAliasPath, AuthorizePageAsync);
         group.MapPost(SessionTokenPath, SessionTokenAsync);
         group.MapPost(TokenPath, TokenAsync);
         group.MapGet(CertificatesPath, CertificatesAsync).RequireHost(Host);
         forms.MapPost(AuthorizePath, AuthorizeSubmitAsync)
+            .AddEndpointFilter<ConsoleAntiforgeryFilter>()
+            .RequireRateLimiting(AdminRateLimit.PolicyName);
+        forms.MapPost(SearchAliasPath, AuthorizeSubmitAsync)
             .AddEndpointFilter<ConsoleAntiforgeryFilter>()
             .RequireRateLimiting(AdminRateLimit.PolicyName);
     }
@@ -77,8 +92,14 @@ internal static class AccountsEndpoints
         }
 
         var tokens = antiforgery.GetAndStoreTokens(context);
-        return Page(AuthorizePage.Render(AuthorizePageModel.ForRequest(tokens.FormFieldName, tokens.RequestToken!, parameters)));
+        var model = AuthorizePageModel.ForRequest(tokens.FormFieldName, tokens.RequestToken!, parameters);
+        return Page(AuthorizePage.Render(WithFormAction(context, model)));
     }
+
+    // Формы отправляются на тот же путь, по которому открыта страница, когда это путь для браузера
+    // консоли: адрес отправки тоже должен проходить список браузера.
+    private static AuthorizePageModel WithFormAction(HttpContext context, AuthorizePageModel model) =>
+        context.Request.Path.StartsWithSegments(SearchAliasPath) ? model.WithFormAction(SearchAliasFormAction) : model;
 
     private static async Task<IResult> AuthorizeSubmitAsync(
         HttpContext context,
@@ -107,7 +128,7 @@ internal static class AccountsEndpoints
         }
 
         var tokens = antiforgery.GetAndStoreTokens(context);
-        var model = AuthorizePageModel.ForRequest(tokens.FormFieldName, tokens.RequestToken!, parameters);
+        var model = WithFormAction(context, AuthorizePageModel.ForRequest(tokens.FormFieldName, tokens.RequestToken!, parameters));
 
         var intent = Optional(form, AuthorizePage.IntentField) ?? string.Empty;
         var nickname = Optional(form, "nickname");

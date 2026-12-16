@@ -35,5 +35,18 @@ public sealed record AuthorizePageModel(
 
     /// <summary>Возвращает данные с сообщением об ошибке отправленной формы.</summary>
     public AuthorizePageModel WithError(string intent, string? error, string? nickname) =>
-        new(RequestTokenField, RequestToken, Parameters, intent, error, nickname ?? string.Empty);
+        this with { Intent = intent, Error = error, Nickname = nickname ?? string.Empty };
+
+    /// <summary>Адрес, на который отправляются формы. По умолчанию путь страницы входа.</summary>
+    public string FormAction { get; init; } = AuthorizePage.FormAction;
+
+    /// <summary>
+    /// Возвращает данные с другим адресом отправки форм. Нужен, когда страница открыта по адресу,
+    /// который разрешён браузером консоли: переход по адресу отправки должен остаться разрешённым.
+    /// </summary>
+    public AuthorizePageModel WithFormAction(string formAction)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(formAction);
+        return this with { FormAction = formAction };
+    }
 }
