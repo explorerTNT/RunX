@@ -5,6 +5,7 @@ using RunX.ConsoleServices.Domain;
 using RunX.ConsoleServices.Ports;
 using RunX.Identity;
 using RunX.Identity.Domain;
+using RunX.Identity.Ports;
 using RunX.UnitTests.Support.Identity;
 
 namespace RunX.UnitTests.Support.ConsoleServices;
@@ -40,7 +41,8 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
         BaasUsers = new BaasAccountService(BaasStore, Reader, Directory, Random, Digest, Clock);
         BaasLogins = new BaasLoginService(BaasStore, BaasTokens, BaasUsers, Reader, Directory, Digest, Clock, options);
         TokenIssuer = new AccountTokenIssuer(Writer, Keys, Random, Digest, Clock);
-        LinkCodes = new AccountLinkCodeService(new LinkCodeToken(Hmac, new LinkCodeKey(Random.NextBytes(LinkCodeKey.Length))), Random, Digest, Directory, Clock);
+        LinkCodeStore = new InMemoryLinkCodeStore(Clock);
+        LinkCodes = new AccountLinkCodeService(LinkCodeStore, Random, Digest, Directory, Clock);
         TokenService = new AccountTokenService(CodeStore, TokenIssuer, Reader, Directory, Digest, LinkCodes);
         Authorizations = new AccountAuthorizationService(
             identity.Services.SignIn, identity.Services.Registration, CodeStore, Random, Digest, Clock);
@@ -55,9 +57,6 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
 
     /// <summary>Дайджест.</summary>
     public SystemConsoleDigest Digest { get; } = new();
-
-    /// <summary>HMAC.</summary>
-    public SystemConsoleHmac Hmac { get; } = new();
 
     /// <summary>Настройки модуля.</summary>
     public ConsoleServicesOptions Options { get; }
@@ -94,6 +93,9 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
 
     /// <summary>Выдача токенов Accounts.</summary>
     public AccountTokenIssuer TokenIssuer { get; }
+
+    /// <summary>Хранилище кодов привязки.</summary>
+    public InMemoryLinkCodeStore LinkCodeStore { get; }
 
     /// <summary>Коды привязки консоли.</summary>
     public AccountLinkCodeService LinkCodes { get; }
@@ -144,6 +146,14 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
         var result = await Authorizations.SignInAsync(Request(), nickname, password, CancellationToken.None);
         Assert.True(result.Granted, $"Вход на странице не удался: {result.Error}.");
         return result.CodeValue!;
+    }
+
+    /// <summary>Выдаёт код привязки консоли для аккаунта и возвращает его значение.</summary>
+    public async Task<string> IssueLinkCodeAsync(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        var issued = await LinkCodes.IssueAsync(new AccountDirectoryEntry(account.Id, account.Nickname.Display), CancellationToken.None);
+        return issued.Code;
     }
 
     /// <summary>Выдаёт идентификатор аккаунта Accounts для привязки.</summary>

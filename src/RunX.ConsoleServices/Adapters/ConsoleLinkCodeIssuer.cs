@@ -7,7 +7,7 @@ namespace RunX.ConsoleServices.Adapters;
 
 /// <summary>
 /// Выдача кодов привязки для панели администратора: находит аккаунт RunX по нику
-/// и подписывает код. Ник нормализуется так же, как при входе. Отключённый
+/// и выпускает для него случайный код. Ник нормализуется так же, как при входе. Отключённый
 /// и удалённый аккаунт кода не получает.
 /// </summary>
 public sealed class ConsoleLinkCodeIssuer : IConsoleLinkCodes
@@ -43,7 +43,7 @@ public sealed class ConsoleLinkCodeIssuer : IConsoleLinkCodes
             return null;
         }
 
-        var code = _codes.Issue(new AccountDirectoryEntry(account.Id, account.Nickname.Display));
+        var code = await _codes.IssueAsync(new AccountDirectoryEntry(account.Id, account.Nickname.Display), cancellationToken);
         return new ConsoleLinkCode(code.Code, account.Nickname.Display, code.ExpiresAt);
     }
 }

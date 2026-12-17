@@ -159,9 +159,10 @@ internal static class AccountsEndpoints
             return OAuth(AccountOAuthError.Request());
         }
 
-        // Код консоль присылает под именем session_token_code; принимается и имя code.
-        // Это код авторизации страницы входа или код привязки консоли; идентификатор клиента
-        // из запроса становится аудиторией токенов кода привязки.
+        // Обмен в форме session_token_code (приложение NSO); консоль им не пользуется, она
+        // обменивает код сразу в /api/token. Код авторизации страницы входа и код привязки
+        // консоли принимаются под именем session_token_code и под именем code; идентификатор
+        // клиента из запроса становится аудиторией токенов кода привязки.
         var code = Optional(form, "session_token_code") ?? Optional(form, "code");
         var sessionToken = code is null ? null : await tokens.ExchangeSessionTokenAsync(code, Optional(form, "client_id"), cancellationToken);
         return sessionToken is null

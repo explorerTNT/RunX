@@ -113,10 +113,8 @@ public static class ConsoleServicesModule
         services.AddSingleton<BaasAccountService>();
         services.AddSingleton<BaasLoginService>();
         services.AddSingleton<AccountTokenIssuer>();
-        // Коды привязки консоли: HMAC-SHA256 с ключом, случайным при каждом запуске хоста.
-        services.AddSingleton<IConsoleHmac, SystemConsoleHmac>();
-        services.AddSingleton(provider => new LinkCodeKey(provider.GetRequiredService<IConsoleRandom>().NextBytes(LinkCodeKey.Length)));
-        services.AddSingleton<LinkCodeToken>();
+        // Коды привязки консоли: случайные значения, в памяти процесса хранятся их хеши.
+        services.AddSingleton<ILinkCodeStore, InMemoryLinkCodeStore>();
         services.AddSingleton<AccountLinkCodeService>();
         services.AddSingleton<AccountTokenService>();
         services.AddSingleton<IConsoleLinkCodes, ConsoleLinkCodeIssuer>();

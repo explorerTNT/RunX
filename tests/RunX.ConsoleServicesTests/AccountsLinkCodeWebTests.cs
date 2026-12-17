@@ -8,8 +8,9 @@ namespace RunX.ConsoleServicesTests;
 
 /// <summary>
 /// Сквозные проверки кода привязки консоли: код, выданный для аккаунта RunX, обменивается
-/// на токен сессии и на токены аккаунта, повторный обмен тем же кодом проходит, текстовый код
-/// и код неизвестного ника отклоняются, профиль аккаунта отдаётся по токену доступа.
+/// на токены аккаунта способом authorization_code и через токен сессии, повторный обмен тем же
+/// кодом проходит, неизвестный код и код неизвестного ника отклоняются, аудитория токенов равна
+/// идентификатору клиента консоли, профиль аккаунта отдаётся по токену доступа.
 /// </summary>
 public sealed class AccountsLinkCodeWebTests
 {
@@ -31,7 +32,7 @@ public sealed class AccountsLinkCodeWebTests
 
         Assert.NotNull(issued);
         Assert.Equal("RunXPlayer", issued!.Nickname);
-        Assert.Equal(3, issued.Code.Split('.').Length);
+        Assert.Equal(43, issued.Code.Length);
         using var first = await SendSessionTokenAsync(client, issued.Code);
         using var second = await SendSessionTokenAsync(client, issued.Code);
         using var textCode = await SendSessionTokenAsync(client, "runx-test-0001");
@@ -73,6 +74,42 @@ public sealed class AccountsLinkCodeWebTests
         var me = await ConsoleTestRequests.ReadJsonAsync(profile);
         Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
         Assert.Equal("RunXPlayer", me.GetProperty("nickname").GetString());
+    }
+
+    [Fact]
+    public async Task TokenEndpoint_ExchangesConsoleLinkCodeAsAuthorizationCode()
+    {
+        // Так обменивает консоль (адрес страницы: response_type=code, вызов PKCE S256): токены
+        // заказываются сразу, токен сессии отдельным запросом не запрашивается.
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        await ConsoleTestFlow.RegisterRunXAccountAsync(app, "RunXPlayer");
+        var issued = await app.Services.GetRequiredService<IConsoleLinkCodes>().IssueAsync("RunXPlayer", CancellationToken.None);
+        Assert.NotNull(issued);
+
+        using var exchange = await client.SendAsync(ConsoleTestRequests.Form(
+            HttpMethod.Post, "/connect/1.0.0/api/token", AccountsHost,
+            ("grant_type", "authorization_code"),
+            ("code", issued!.Code),
+            ("redirect_uri", "nintendo://account.nx.sys"),
+            ("client_id", ClientId),
+            ("code_verifier", "verifier-0123456789abcdef0123456789abcdef0123"),
+            ("device_authentication_token", "device-token-of-the-console")));
+        var tokens = await ConsoleTestRequests.ReadJsonAsync(exchange);
+
+        Assert.Equal(HttpStatusCode.OK, exchange.StatusCode);
+        var accessToken = tokens.GetProperty("access_token").GetString()!;
+        var idToken = tokens.GetProperty("id_token").GetString()!;
+        Assert.Equal("Bearer", tokens.GetProperty("token_type").GetString());
+        foreach (var token in new[] { accessToken, idToken, tokens.GetProperty("session_token").GetString()! })
+        {
+            Assert.Equal(ClientId, ConsoleJwt.Payload(token).GetProperty("aud").GetString());
+        }
+
+        using var profile = await client.SendAsync(
+            ConsoleTestRequests.Empty(HttpMethod.Get, "/2.0.0/users/me", ApiAccountsHost).WithHeader("Authorization", "Bearer " + accessToken));
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+        Assert.Equal("RunXPlayer", (await ConsoleTestRequests.ReadJsonAsync(profile)).GetProperty("nickname").GetString());
     }
 
     [Fact]
