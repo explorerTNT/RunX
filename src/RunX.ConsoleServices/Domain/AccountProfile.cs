@@ -8,6 +8,20 @@ namespace RunX.ConsoleServices.Domain;
 /// </summary>
 public static class AccountProfile
 {
+    /// <summary>Запись согласия на рассылку: не согласен, время изменения не задано.</summary>
+    private static readonly IReadOnlyDictionary<string, object> EmailOptOut = new Dictionary<string, object>
+    {
+        ["optedIn"] = false,
+        ["updatedAt"] = 0,
+    };
+
+    /// <summary>Запись разрешения аналитики: не разрешено, время изменения не задано.</summary>
+    private static readonly IReadOnlyDictionary<string, object> AnalyticsPermission = new Dictionary<string, object>
+    {
+        ["updatedAt"] = 0,
+        ["permitted"] = false,
+    };
+
     /// <summary>Собирает профиль.</summary>
     /// <param name="nintendoAccountId">Идентификатор аккаунта для консоли (NaID): поле <c>id</c>.</param>
     /// <param name="nickname">Ник аккаунта RunX.</param>
@@ -24,7 +38,12 @@ public static class AccountProfile
             ["email"] = string.Empty,
             ["emailVerified"] = false,
             ["emailOptedIn"] = false,
-            ["eachEmailOptedIn"] = new Dictionary<string, object>(),
+            ["emailOptedInUpdatedAt"] = 0,
+            ["eachEmailOptedIn"] = new Dictionary<string, object>
+            {
+                ["survey"] = EmailOptOut,
+                ["deals"] = EmailOptOut,
+            },
             ["agreedTerms"] = new Dictionary<string, object> { ["EULA"] = true, ["privacyPolicy"] = true },
             ["termsAgreementRequired"] = false,
             ["phoneNumberEnabled"] = false,
@@ -45,8 +64,14 @@ public static class AccountProfile
                 ["utcOffsetSeconds"] = ConsoleProfile.TimezoneOffsetSeconds,
             },
             ["analyticsOptedIn"] = false,
-            ["analyticsPermissions"] = new Dictionary<string, object>(),
+            ["analyticsOptedInUpdatedAt"] = 0,
+            ["analyticsPermissions"] = new Dictionary<string, object>
+            {
+                ["internalAnalysis"] = AnalyticsPermission,
+                ["targetMarketing"] = AnalyticsPermission,
+            },
             ["clientFriendsOptedIn"] = true,
+            ["clientFriendsOptedInUpdatedAt"] = 0,
             ["isChild"] = false,
             ["iconUri"] = string.Empty,
             ["links"] = new Dictionary<string, object>(),

@@ -14,6 +14,8 @@ namespace RunX.ConsoleServices.Domain;
 /// <param name="Jti">Уникальный идентификатор токена.</param>
 /// <param name="Nonce">Значение <c>nonce</c> из запроса авторизации или null.</param>
 /// <param name="AccessTokenHash">Поле <c>at_hash</c>: привязка к токену доступа.</param>
+/// <param name="Typ">Тип токена: <c>id_token</c>.</param>
+/// <param name="Country">Страна аккаунта: код ISO 3166-1 alpha-2.</param>
 /// <param name="AccountId">Внутренний идентификатор аккаунта RunX: по нему привязка находит аккаунт.</param>
 public sealed record AccountIdTokenClaims(
     [property: JsonPropertyName("iss")] string Iss,
@@ -24,4 +26,6 @@ public sealed record AccountIdTokenClaims(
     [property: JsonPropertyName("jti")] string Jti,
     [property: JsonPropertyName("nonce"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nonce,
     [property: JsonPropertyName("at_hash")] string AccessTokenHash,
+    [property: JsonPropertyName("typ")] string Typ,
+    [property: JsonPropertyName("country")] string Country,
     [property: JsonPropertyName(AccountTokenSubject.AccountIdClaim)] string AccountId);

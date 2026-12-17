@@ -72,7 +72,8 @@ public sealed class AccountsTokenWebTests
             json.EnumerateObject().Select(property => property.Name));
         Assert.Equal("Bearer", json.GetProperty("token_type").GetString());
         Assert.Equal(900, json.GetProperty("expires_in").GetInt64());
-        Assert.Equal("nx", json.GetProperty("scope").GetString());
+        // Права списком строк, как у настоящего ответа сервера аккаунтов.
+        Assert.Equal(["nx"], json.GetProperty("scope").EnumerateArray().Select(item => item.GetString()));
 
         var accessToken = json.GetProperty("access_token").GetString()!;
         var idToken = json.GetProperty("id_token").GetString()!;
@@ -81,6 +82,8 @@ public sealed class AccountsTokenWebTests
         Assert.Equal("https://accounts.nintendo.com/1.0.0/certificates", ConsoleJwt.Header(accessToken).GetProperty("jku").GetString());
         Assert.Equal(AccountTokenIssuer.Issuer, ConsoleJwt.Payload(accessToken).GetProperty("iss").GetString());
         Assert.Equal(ConsoleTestFlow.Nonce, ConsoleJwt.Payload(idToken).GetProperty("nonce").GetString());
+        Assert.Equal("id_token", ConsoleJwt.Payload(idToken).GetProperty("typ").GetString());
+        Assert.Equal(ConsoleProfile.Country, ConsoleJwt.Payload(idToken).GetProperty("country").GetString());
 
         Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
         Assert.Equal("{\"error\":\"invalid_grant\",\"error_description\":\"" + AccountOAuthError.Grant().Description + "\"}", await ConsoleTestRequests.BodyAsync(second));
@@ -105,7 +108,7 @@ public sealed class AccountsTokenWebTests
         Assert.NotEqual(tokens.GetProperty("access_token").GetString(), byRefresh.GetProperty("access_token").GetString());
         Assert.Equal(refresh, byRefreshAgain.GetProperty("refresh_token").GetString());
         Assert.Equal(session, bySession.GetProperty("session_token").GetString());
-        Assert.Equal("nx", bySession.GetProperty("scope").GetString());
+        Assert.Equal(["nx"], bySession.GetProperty("scope").EnumerateArray().Select(item => item.GetString()));
     }
 
     [Fact]
@@ -161,6 +164,14 @@ public sealed class AccountsTokenWebTests
         Assert.Equal(ConsoleProfile.Country, profile.GetProperty("country").GetString());
         Assert.Equal(ConsoleProfile.Birthday, profile.GetProperty("birthday").GetString());
         Assert.True(profile.GetProperty("agreedTerms").GetProperty("EULA").GetBoolean());
+        // Поля времени изменения и вложенные записи согласий, как у настоящего ответа.
+        Assert.Equal(0, profile.GetProperty("emailOptedInUpdatedAt").GetInt64());
+        Assert.Equal(0, profile.GetProperty("clientFriendsOptedInUpdatedAt").GetInt64());
+        Assert.Equal(0, profile.GetProperty("analyticsOptedInUpdatedAt").GetInt64());
+        Assert.False(profile.GetProperty("eachEmailOptedIn").GetProperty("survey").GetProperty("optedIn").GetBoolean());
+        Assert.False(profile.GetProperty("eachEmailOptedIn").GetProperty("deals").GetProperty("optedIn").GetBoolean());
+        Assert.False(profile.GetProperty("analyticsPermissions").GetProperty("internalAnalysis").GetProperty("permitted").GetBoolean());
+        Assert.False(profile.GetProperty("analyticsPermissions").GetProperty("targetMarketing").GetProperty("permitted").GetBoolean());
         Assert.False(profile.GetProperty("summary").GetProperty("nintendo").GetProperty("hasMembership").GetBoolean());
         Assert.False(profile.GetProperty("termsAgreementRequired").GetBoolean());
         Assert.False(profile.GetProperty("isChild").GetBoolean());

@@ -215,9 +215,12 @@ internal static class AccountsEndpoints
                 ["id_token"] = set.IdToken.Token,
                 ["refresh_token"] = set.RefreshToken,
                 ["session_token"] = set.SessionToken,
-                ["scope"] = set.Scope,
+                // Права возвращаются списком строк, как у настоящего сервера аккаунтов.
+                ["scope"] = ScopeList(set.Scope),
             });
     }
+
+    private static string[] ScopeList(string scope) => scope.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private static string? Credential(IFormCollection form, AccountTokenGrant grant) =>
         grant switch

@@ -98,6 +98,8 @@ public sealed class ConsoleServicesAccountTokenTests
         Assert.Equal(context.Keys.AccountsKid, id.Header.GetProperty("kid").GetString());
         Assert.Equal(set.Subject.NintendoAccountId, idPayload.GetProperty("sub").GetString());
         Assert.Equal("nonce-456", idPayload.GetProperty("nonce").GetString());
+        Assert.Equal(AccountTokenIssuer.IdTokenType, idPayload.GetProperty("typ").GetString());
+        Assert.Equal(ConsoleProfile.Country, idPayload.GetProperty("country").GetString());
         // at_hash: первые 16 байт SHA-256 от токена доступа в base64url.
         Assert.Equal(
             context.Digest.Sha256(Encoding.ASCII.GetBytes(set.AccessToken.Token))[..16],

@@ -20,6 +20,9 @@ public sealed class AccountTokenIssuer
     /// <summary>Тип токена доступа.</summary>
     public const string TokenType = "token";
 
+    /// <summary>Тип токена-идентификатора.</summary>
+    public const string IdTokenType = "id_token";
+
     /// <summary>Тип токена обновления.</summary>
     public const string RefreshTokenType = "na_refresh";
 
@@ -92,6 +95,8 @@ public sealed class AccountTokenIssuer
             TokenIdentifier.New(_random),
             subject.Nonce,
             Base64Url.EncodeToString(_digest.Sha256(Encoding.ASCII.GetBytes(accessToken)).AsSpan(0, 16)),
+            IdTokenType,
+            ConsoleProfile.Country,
             subject.AccountIdHex);
         return new IssuedToken(_writer.Write(KeysUrl, _keys.AccountsKid, claims).Compact, AccessTokenLifetimeSeconds);
     }
