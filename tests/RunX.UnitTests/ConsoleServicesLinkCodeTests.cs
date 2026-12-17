@@ -27,8 +27,10 @@ public sealed class ConsoleServicesLinkCodeTests
         Assert.Equal(3, parts.Length);
 
         var header = ConsoleAccountsTestContext.Header(issued.Code);
+        // Заголовок из одного поля, как у кодов сервера аккаунтов.
         Assert.Equal("HS256", header.GetProperty("alg").GetString());
-        Assert.Equal("JWT", header.GetProperty("typ").GetString());
+        Assert.Single(header.EnumerateObject());
+        Assert.Equal("eyJhbGciOiJIUzI1NiJ9", parts[0]);
 
         var payload = ConsoleAccountsTestContext.Payload(issued.Code);
         Assert.Equal(AccountLinkCodeService.TokenType, payload.GetProperty("typ").GetString());

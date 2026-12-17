@@ -33,7 +33,7 @@ public sealed class LinkCodeToken
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        var header = new LinkCodeHeader(Algorithm, JsonWebToken.HeaderType);
+        var header = new LinkCodeHeader(Algorithm);
         var signingInput = Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(header, ConsoleJson.Options))
             + "." + Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(payload, ConsoleJson.Options));
         return signingInput + "." + Base64Url.EncodeToString(Sign(signingInput));

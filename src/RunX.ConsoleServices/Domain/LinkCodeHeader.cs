@@ -1,9 +1,8 @@
 namespace RunX.ConsoleServices.Domain;
 
 /// <summary>
-/// Заголовок кода привязки: алгоритм подписи HMAC-SHA256 и тип токена. Состав полей
-/// как у кодов сервера аккаунтов: только алгоритм и тип.
+/// Заголовок кода привязки: только алгоритм подписи HMAC-SHA256, как у кодов сервера
+/// аккаунтов (по открытому описанию обмена заголовок состоит из одного поля <c>alg</c>).
 /// </summary>
 /// <param name="Alg">Алгоритм подписи, всегда <c>HS256</c>.</param>
-/// <param name="Typ">Тип токена, всегда <c>JWT</c>.</param>
-public sealed record LinkCodeHeader(string Alg, string Typ);
+public sealed record LinkCodeHeader(string Alg);
