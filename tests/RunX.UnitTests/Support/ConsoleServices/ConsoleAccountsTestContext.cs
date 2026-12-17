@@ -40,7 +40,8 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
         BaasUsers = new BaasAccountService(BaasStore, Reader, Directory, Random, Digest, Clock);
         BaasLogins = new BaasLoginService(BaasStore, BaasTokens, BaasUsers, Reader, Directory, Digest, Clock, options);
         TokenIssuer = new AccountTokenIssuer(Writer, Keys, Random, Digest, Clock);
-        TokenService = new AccountTokenService(CodeStore, TokenIssuer, Reader, Directory, Digest);
+        LinkCodes = new AccountLinkCodeService(new LinkCodeToken(Hmac, new LinkCodeKey(Random.NextBytes(LinkCodeKey.Length))), Random, Digest, Directory, Clock);
+        TokenService = new AccountTokenService(CodeStore, TokenIssuer, Reader, Directory, Digest, LinkCodes);
         Authorizations = new AccountAuthorizationService(
             identity.Services.SignIn, identity.Services.Registration, CodeStore, Random, Digest, Clock);
         Aauth = new AauthTokenService(Writer, Random, Clock);
@@ -54,6 +55,9 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
 
     /// <summary>Дайджест.</summary>
     public SystemConsoleDigest Digest { get; } = new();
+
+    /// <summary>HMAC.</summary>
+    public SystemConsoleHmac Hmac { get; } = new();
 
     /// <summary>Настройки модуля.</summary>
     public ConsoleServicesOptions Options { get; }
@@ -90,6 +94,9 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
 
     /// <summary>Выдача токенов Accounts.</summary>
     public AccountTokenIssuer TokenIssuer { get; }
+
+    /// <summary>Коды привязки консоли.</summary>
+    public AccountLinkCodeService LinkCodes { get; }
 
     /// <summary>Обмен кодов и токенов Accounts.</summary>
     public AccountTokenService TokenService { get; }

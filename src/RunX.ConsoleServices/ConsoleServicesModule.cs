@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using RunX.Admin.Ports;
 using RunX.ConsoleServices.Adapters;
 using RunX.ConsoleServices.Domain;
 using RunX.ConsoleServices.Ports;
@@ -96,7 +97,11 @@ public static class ConsoleServicesModule
     /// </summary>
     private static void AddAccounts(IServiceCollection services, ConsoleServicesOptions options)
     {
-        services.TryAddSingleton(_ => IdentityModule.CreateServices(InMemoryIdentityStores.Create()));
+        // Хранилища Identity создаются здесь одним набором: выдача кодов привязки ищет аккаунт по нику
+        // через хранилище аккаунтов, если хост не подключил собственное.
+        var identityStores = InMemoryIdentityStores.Create();
+        services.TryAddSingleton(_ => IdentityModule.CreateServices(identityStores));
+        services.TryAddSingleton(identityStores.Accounts);
         services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().Registration);
         services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().SignIn);
         services.TryAddSingleton(provider => provider.GetRequiredService<IdentityServices>().AccountDirectory);
@@ -108,7 +113,13 @@ public static class ConsoleServicesModule
         services.AddSingleton<BaasAccountService>();
         services.AddSingleton<BaasLoginService>();
         services.AddSingleton<AccountTokenIssuer>();
+        // Коды привязки консоли: HMAC-SHA256 с ключом, случайным при каждом запуске хоста.
+        services.AddSingleton<IConsoleHmac, SystemConsoleHmac>();
+        services.AddSingleton(provider => new LinkCodeKey(provider.GetRequiredService<IConsoleRandom>().NextBytes(LinkCodeKey.Length)));
+        services.AddSingleton<LinkCodeToken>();
+        services.AddSingleton<AccountLinkCodeService>();
         services.AddSingleton<AccountTokenService>();
+        services.AddSingleton<IConsoleLinkCodes, ConsoleLinkCodeIssuer>();
         services.AddSingleton<AccountAuthorizationService>();
         services.AddSingleton<AccountProfileService>();
         services.AddSingleton<ConsoleAvatarImage>();

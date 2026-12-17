@@ -1,0 +1,43 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Console
+@model IndexModel
+@{
+    ViewData["Title"] = "Консоль";
+}
+<section class="panel panel-narrow">
+    <h1>Привязка консоли</h1>
+    <p class="muted">
+        Код привязки связывает аккаунт RunX с профилем на консоли, когда страница входа в браузере
+        консоли недоступна. Владелец аккаунта записывает код одним словом, без пробелов, в файл
+        <span class="mono">atmosphere/config/runx-module/link-code.txt</span> на карте памяти
+        и один раз открывает «Вход и привязка». Учётные данные Nintendo не запрашиваются и не используются.
+    </p>
+    @if (!Model.Available)
+    {
+        <div class="flash flash-error" role="alert">Службы консоли не подключены к этому серверу: выдача кодов недоступна.</div>
+    }
+    else
+    {
+        @if (Model.Error is not null)
+        {
+            <div class="flash flash-error" role="alert">@Model.Error</div>
+        }
+        @if (Model.LinkCode is not null)
+        {
+            <h2>Код для ника @Model.LinkCode.Nickname</h2>
+            <p>
+                Действует до @AdminFormat.Time(Model.LinkCode.ExpiresAt). Код хранится как пароль:
+                любой, кто его узнает, сможет привязать аккаунт к своей консоли. После перезапуска сервера код
+                недействителен.
+            </p>
+            <label for="link-code">Код привязки</label>
+            <input id="link-code" class="mono" readonly value="@Model.LinkCode.Code" />
+            <button type="button" class="button" data-copy-target="#link-code">Скопировать</button>
+        }
+        <form method="post" class="form">
+            <label for="nickname">Ник аккаунта RunX</label>
+            <input id="nickname" name="nickname" value="@Model.Nickname" maxlength="@IndexModel.MaxNicknameLength" autocomplete="off" required autofocus />
+            <button type="submit" class="button">Выдать код</button>
+        </form>
+    }
+</section>

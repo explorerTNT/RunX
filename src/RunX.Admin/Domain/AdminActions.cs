@@ -30,6 +30,9 @@ public static class AdminActions
     /// <summary>Закрытие комнаты.</summary>
     public const string CloseRoom = "room.close";
 
+    /// <summary>Выдача кода привязки консоли.</summary>
+    public const string IssueConsoleLinkCode = "console.link-code";
+
     /// <summary>Известные действия с русскими подписями в порядке добавления.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, string>> Known =
     [
@@ -41,6 +44,7 @@ public static class AdminActions
         new(RevokeSession, "Отзыв сессии"),
         new(RevokeTicket, "Отзыв билета"),
         new(CloseRoom, "Закрытие комнаты"),
+        new(IssueConsoleLinkCode, "Выдача кода привязки консоли"),
     ];
 
     /// <summary>Русская подпись действия или техническое имя, если действие неизвестно.</summary>
@@ -73,6 +77,7 @@ public static class AdminActions
             AuditTarget.Session => "сессия",
             AuditTarget.Ticket => "билет",
             AuditTarget.Room => "комната",
+            AuditTarget.Console => "консоль",
             _ => targetType,
         };
 }

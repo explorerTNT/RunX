@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using RunX.Admin;
 using RunX.Admin.Adapters.Security;
 using RunX.ConsoleServices;
@@ -14,7 +15,15 @@ if (args.Length > 0 && AdminPasswordTool.IsHashCommand(args[0]))
 var builder = WebApplication.CreateBuilder(args);
 
 // Заголовок Server раскрывает сервер без пользы для администратора.
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+// Консоль присылает тело запроса медленно: заголовки уходят сразу, тело через несколько секунд
+// (проверка 18 декабря 2026: второй запрос входа BaaS оборвался на пятой секунде, прокси отдал 408,
+// консоль показала 2124-7962). Стандартный предел Kestrel обрывает чтение тела через 5 секунд,
+// поэтому отсрочка увеличена: тело всё равно обязано идти не медленнее 240 байт в секунду.
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MinRequestBodyDataRate = new MinDataRate(bytesPerSecond: 240, gracePeriod: TimeSpan.FromSeconds(30));
+});
 
 // За обратным прокси (Caddy) приложение видит обычный HTTP и адрес прокси. Переменная
 // ASPNETCORE_FORWARDEDHEADERS_ENABLED=true включает обработку X-Forwarded-For и

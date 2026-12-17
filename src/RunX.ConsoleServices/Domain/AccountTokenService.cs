@@ -9,12 +9,15 @@ namespace RunX.ConsoleServices.Domain;
 /// <c>api/session_token</c>). Код авторизации расходуется за один обмен; токен
 /// обновления и токен сессии обмениваются многократно, пока не истекли. Токен,
 /// выданный настоящим сервером, подписи RunX не проходит и получает отказ
-/// <c>invalid_grant</c>. Аккаунт проверяется при каждом обмене: отключённый
+/// <c>invalid_grant</c>. Вместо кода авторизации принимается код привязки
+/// консоли (<see cref="AccountLinkCodeService"/>): им консоль обменивается на токен
+/// сессии и токены аккаунта. Аккаунт проверяется при каждом обмене: отключённый
 /// и удалённый аккаунт токенов не получает.
 /// </summary>
 public sealed class AccountTokenService
 {
     private readonly IAuthorizationCodeStore _codes;
+    private readonly AccountLinkCodeService _linkCodes;
     private readonly AccountTokenIssuer _issuer;
     private readonly AccountTokenReader _reader;
     private readonly IAccountDirectory _accounts;
@@ -26,10 +29,13 @@ public sealed class AccountTokenService
         AccountTokenIssuer issuer,
         AccountTokenReader reader,
         IAccountDirectory accounts,
-        IConsoleDigest digest)
+        IConsoleDigest digest,
+        AccountLinkCodeService linkCodes)
     {
         ArgumentNullException.ThrowIfNull(codes);
         ArgumentNullException.ThrowIfNull(issuer);
+        ArgumentNullException.ThrowIfNull(linkCodes);
+        _linkCodes = linkCodes;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(digest);
@@ -62,7 +68,23 @@ public sealed class AccountTokenService
         {
             case AccountTokenGrant.AuthorizationCode:
                 var code = await _codes.TakeAsync(Hash(credential), cancellationToken);
-                if (code is null || (redirectUri is not null && !string.Equals(redirectUri, code.RedirectUri, StringComparison.Ordinal)))
+                if (code is null)
+                {
+                    // Код привязки консоли может обменяться и напрямую на токены, если консоль
+                    // не заказывает токен сессии отдельным запросом.
+                    if (await _linkCodes.ReadActiveAsync(credential, cancellationToken) is not { } linked)
+                    {
+                        return AccountTokenResult.Rejected();
+                    }
+
+                    sessionToken = _issuer.IssueSessionToken(linked).Token;
+                    refreshToken = _issuer.IssueRefreshToken(linked).Token;
+                    effectiveScope = scope ?? AccountAuthorizationRequest.DefaultScope;
+                    subject = linked;
+                    break;
+                }
+
+                if (redirectUri is not null && !string.Equals(redirectUri, code.RedirectUri, StringComparison.Ordinal))
                 {
                     return AccountTokenResult.Rejected();
                 }
@@ -109,9 +131,12 @@ public sealed class AccountTokenService
 
     /// <summary>
     /// Выдаёт токен сессии для кода авторизации, не расходуя код: его консоль обменяет
-    /// на токены следом. Повторный вызов возвращает тот же токен сессии.
+    /// на токены следом. Повторный вызов возвращает тот же токен сессии. Код привязки
+    /// консоли тоже обменивается на токен сессии, каждый раз новый: код подписан и хранится
+    /// на сервере только как секрет. Идентификатор клиента из запроса, если он пригоден,
+    /// становится аудиторией токенов.
     /// </summary>
-    public async Task<string?> ExchangeSessionTokenAsync(string code, CancellationToken cancellationToken)
+    public async Task<string?> ExchangeSessionTokenAsync(string code, string? clientId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(code);
 
@@ -119,7 +144,18 @@ public sealed class AccountTokenService
         var stored = await _codes.FindAsync(hash, cancellationToken);
         if (stored is null)
         {
-            return null;
+            var linked = await _linkCodes.ReadActiveAsync(code, cancellationToken);
+            if (linked is null)
+            {
+                return null;
+            }
+
+            if (AccountLinkCodeService.NormalizeClientId(clientId) is { } requested)
+            {
+                linked = linked with { ClientId = requested };
+            }
+
+            return _issuer.IssueSessionToken(linked).Token;
         }
 
         if (stored.SessionToken is null)

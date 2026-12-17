@@ -71,6 +71,9 @@ public static class AdminServiceCollectionExtensions
         services.AddSingleton<IServerStatus>(new InMemoryServerStatus(accounts, devices, sessions, rooms, startedAt, clock));
         services.TryAddSingleton<ISettingsView, InMemorySettingsView>();
 
+        // Коды привязки консоли выдаёт служба консоли, когда она подключена; без неё страница панели объясняет причину.
+        services.TryAddSingleton<IConsoleLinkCodes, UnavailableConsoleLinkCodes>();
+
         services.AddSingleton<IAccountQueries, AccountQueries>();
         services.AddSingleton<IAccountCommands, AccountCommands>();
         services.AddSingleton<IDeviceCommands, DeviceCommands>();

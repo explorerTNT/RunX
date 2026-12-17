@@ -23,4 +23,7 @@ public static class AuditTarget
 
     /// <summary>Игровая комната.</summary>
     public const string Room = "room";
+
+    /// <summary>Консоль: привязка аккаунта RunX.</summary>
+    public const string Console = "console";
 }

@@ -175,15 +175,15 @@ public sealed class ConsoleServicesAccountTokenTests
         await context.RegisterAsync();
         var code = await context.SignInForCodeAsync();
 
-        var sessionToken = await context.TokenService.ExchangeSessionTokenAsync(code, CancellationToken.None);
-        var again = await context.TokenService.ExchangeSessionTokenAsync(code, CancellationToken.None);
+        var sessionToken = await context.TokenService.ExchangeSessionTokenAsync(code, null, CancellationToken.None);
+        var again = await context.TokenService.ExchangeSessionTokenAsync(code, null, CancellationToken.None);
         var exchange = await context.TokenService.ExchangeAsync(AccountTokenGrant.AuthorizationCode, code, RedirectUri, null, CancellationToken.None);
 
         Assert.NotNull(sessionToken);
         Assert.Equal(sessionToken, again);
         Assert.Equal(AccountTokenStatus.Ok, exchange.Status);
         Assert.Equal(sessionToken, exchange.Tokens!.SessionToken);
-        Assert.Null(await context.TokenService.ExchangeSessionTokenAsync("unknown", CancellationToken.None));
+        Assert.Null(await context.TokenService.ExchangeSessionTokenAsync("unknown", null, CancellationToken.None));
     }
 
     [Fact]
