@@ -51,6 +51,8 @@ internal static class PenneEndpoints
         group.MapPost("/v1/immigrate", ImmigrateAsync).RequireHost(Hosts);
         group.MapPost("/v1/accounts/{account}/notification_tokens", TokenAsync).RequireHost(Hosts);
         group.MapPost("/v1/accounts/{account}/links", LinkAsync).RequireHost(Hosts);
+        // Обновление связи после привязки аккаунта: консоль шлёт PATCH к тому же ресурсу, ответ тот же.
+        group.MapPatch("/v1/accounts/{account}/links", LinkAsync).RequireHost(Hosts);
         group.MapDelete("/v1/accounts/{account}/links", UnlinkAsync).RequireHost(Hosts);
         group.MapPost("/v1/links", LinkAsync).RequireHost(Hosts);
         group.MapDelete("/v1/accounts/{account}", RevokeAsync).RequireHost(Hosts);

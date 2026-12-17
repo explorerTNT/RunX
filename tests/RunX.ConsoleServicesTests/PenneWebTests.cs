@@ -123,6 +123,23 @@ public sealed class PenneWebTests
     }
 
     [Fact]
+    public async Task LinksPatch_ReturnsSameLink()
+    {
+        // После привязки аккаунта консоль обновляет связь методом PATCH (проверка на консоли 17 декабря 2026).
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var client = app.CreateClient();
+        var token = "header." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes("""{"sub":"0123456789abcdef"}""")) + ".signature";
+
+        using var response = await client.SendAsync(
+            ConsoleTestRequests.Json(HttpMethod.Patch, "/v1/accounts/0123456789abcdef0123456789abcdef/links", "{\"nsa_id_token\":\"" + token + "\"}", GodHost)
+                .WithContentType("application/json-patch+json"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await ConsoleTestRequests.ReadJsonAsync(response);
+        Assert.Equal("0123456789abcdef", json.GetProperty("nsa_id").GetString());
+    }
+
+    [Fact]
     public async Task Immigrate_Returns404()
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
