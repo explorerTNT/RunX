@@ -4,7 +4,7 @@
 
 **English** | [По-русски](README.md)
 
-> **RunX Network** is an independent community project building its own server infrastructure for online play of selected games on compatible Nintendo Switch consoles.
+> **RunX Network** is an open project that aims to let a Nintendo Switch running Atmosphère play selected supported games online through RunX's own servers instead of Nintendo's. It is a work in progress: nobody can play through RunX yet. It is an independent server infrastructure with its own accounts, devices and sessions.
 >
 > RunX is not an official Nintendo product and is not affiliated with, sponsored by or endorsed by Nintendo Co., Ltd.
 >
