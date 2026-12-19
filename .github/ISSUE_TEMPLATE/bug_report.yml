@@ -1,34 +1,35 @@
-name: Отчёт об ошибке
-description: Что-то работает не так в коде, сборке или документации проекта
+name: Отчёт об ошибке / Bug report
+description: Что-то работает не так в коде, сборке или документации проекта. Something in the code, build or documentation does not work.
 title: "[Ошибка] "
 labels: ["ошибка"]
 body:
   - type: markdown
     attributes:
       value: |
-        **Не прикладывайте к отчёту:** личные данные (свои и чужие), IP-адреса, серийные номера, адреса электронной почты, логи с токенами и идентификаторами устройств, дампы, ключи и сертификаты, игровые файлы, прошивки и системные данные.
-        Об уязвимости сообщайте приватно, см. [SECURITY.md](https://github.com/explorerTNT/RunX/blob/main/SECURITY.md).
+        Писать можно на русском или английском. You may write in Russian or in English.
+        **Не прикладывайте к отчёту / Do not attach:** личные данные, свои и чужие (personal data, yours or anyone else's), IP-адреса, серийные номера, адреса электронной почты, логи с токенами и идентификаторами устройств, дампы, ключи и сертификаты, игровые файлы, прошивки и системные данные.
+        Об уязвимости сообщайте приватно, см. [SECURITY.md](https://github.com/explorerTNT/RunX/blob/main/SECURITY.md). Report vulnerabilities privately only, see [SECURITY.md](https://github.com/explorerTNT/RunX/blob/main/SECURITY.md).
   - type: textarea
     id: description
     attributes:
-      label: Что произошло
-      description: Опишите проблему и что ожидали увидеть вместо неё.
+      label: Что произошло / What happened
+      description: Опишите проблему и что ожидали увидеть вместо неё. Describe the problem and what you expected instead.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Как воспроизвести
-      description: Шаги для повторения проблемы.
+      label: Как воспроизвести / Steps to reproduce
+      description: Шаги для повторения проблемы. Steps to reproduce the problem.
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Версия или коммит
-      description: Номер релиза, коммит или ветка.
+      label: Версия или коммит / Version or commit
+      description: Номер релиза, коммит или ветка. Release number, commit or branch.
   - type: textarea
     id: context
     attributes:
-      label: Дополнительные сведения
-      description: Вывод команд и сообщения об ошибках, без токенов, ключей и личных данных.
+      label: Дополнительные сведения / Additional context
+      description: Вывод команд и сообщения об ошибках, без токенов, ключей и личных данных. Command output and error messages, without tokens, keys or personal data.

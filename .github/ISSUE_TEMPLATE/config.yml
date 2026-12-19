@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Сообщить об уязвимости
+  - name: Сообщить об уязвимости / Report a vulnerability
     url: https://github.com/explorerTNT/RunX/security/advisories/new
-    about: Уязвимости не публикуются в issue; используется приватный канал из SECURITY.md
+    about: Уязвимости не публикуются в issue, используется приватный канал из SECURITY.md. Vulnerabilities are not published in issues; use the private channel from SECURITY.md.

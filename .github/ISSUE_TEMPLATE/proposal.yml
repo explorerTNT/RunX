@@ -1,21 +1,26 @@
-name: Предложение
-description: Идея, новое решение или изменение в проекте
+name: Предложение / Proposal
+description: Идея, новое решение или изменение в проекте. An idea, a new solution or a change to the project.
 title: "[Предложение] "
 labels: ["предложение"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Писать можно на русском или английском. You may write in Russian or in English.
+        Не прикладывайте личные данные, токены, ключи, сертификаты, игровые файлы, прошивки и дампы. Do not attach personal data, tokens, keys, certificates, game files, firmware or dumps.
   - type: textarea
     id: problem
     attributes:
-      label: Какую задачу решаем
+      label: Какую задачу решаем / The problem to solve
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Предлагаемое решение
+      label: Предлагаемое решение / Proposed solution
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Рассматривались ли другие варианты
+      label: Рассматривались ли другие варианты / Other options considered
