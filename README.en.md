@@ -22,7 +22,7 @@ State as of 19 December 2026. The last check on a real console: 17 December 2026
 |---|---|
 | NEX protocol core (`RunX.Protocol`) | Written, covered by tests. Not checked with the real game |
 | Server on a Linux VPS (Docker): reverse proxy, Let's Encrypt certificate | Deployed |
-| Game sessions: transport, tickets, rooms | Written, covered by integration tests with a client simulator |
+| Game session connections (NEX): WebSocket transport, handshake, tickets, address registration | Written, covered by tests with a client simulator. Rooms and player matching are not written, and the layer is not wired into the host: no NEX server runs on RunX yet |
 | RunX accounts and device registration | Written, covered by tests. Stored in the process memory: PostgreSQL is not connected yet, a server restart erases the accounts |
 | System layer: services the console passes before online play | Connection test, device authentication and linking a RunX account to a console profile are verified on a real console |
 | Console module (C++, Atmosphère) | The prototype is verified on a console, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
