@@ -119,6 +119,8 @@ public static class ConsoleServicesModule
         services.AddSingleton<AccountTokenService>();
         services.AddSingleton<IConsoleLinkCodes, ConsoleLinkCodeIssuer>();
         services.AddSingleton<AccountAuthorizationService>();
+        // Привязка из домашней программы RunX Link: проверка пароля и выдача кода привязки.
+        services.AddSingleton<ConsoleLinkService>();
         services.AddSingleton<AccountProfileService>();
         services.AddSingleton<ConsoleAvatarImage>();
         services.AddSingleton<ConsoleAntiforgeryFilter>();
@@ -153,6 +155,7 @@ public static class ConsoleServicesModule
         BaasFriendEndpoints.Map(parsed);
         AccountsEndpoints.Map(parsed, parsed);
         ConsoleLoginBridgeEndpoints.Map(parsed, routes.ServiceProvider.GetRequiredService<ConsoleServicesOptions>());
+        ConsoleLinkEndpoints.Map(parsed);
         ProfileEndpoints.Map(parsed);
 
         // Канал уведомлений читает тело только при связывании с аккаунтом.

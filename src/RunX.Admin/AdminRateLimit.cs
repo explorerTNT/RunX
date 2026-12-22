@@ -14,6 +14,12 @@ public static class AdminRateLimit
     /// <summary>Имя политики для <c>RequireRateLimiting</c>.</summary>
     public const string PolicyName = "runx-admin";
 
+    /// <summary>
+    /// Путь маршрута привязки для домашней программы RunX Link: его запросы считаются попытками входа
+    /// и попадают в то же окно, что и вход в панель.
+    /// </summary>
+    public const string ConsoleLinkPath = "/runx/console-link";
+
     private const string LoginSuffix = "|login";
     private const string PagesSuffix = "|pages";
 
@@ -35,7 +41,8 @@ public static class AdminRateLimit
 
         var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var isLoginAttempt = HttpMethods.IsPost(context.Request.Method)
-            && context.Request.Path.StartsWithSegments(AdminAuthentication.LoginPath);
+            && (context.Request.Path.StartsWithSegments(AdminAuthentication.LoginPath)
+                || context.Request.Path.StartsWithSegments(ConsoleLinkPath));
         var window = TimeSpan.FromMinutes(1);
 
         return isLoginAttempt

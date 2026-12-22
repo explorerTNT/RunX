@@ -65,22 +65,10 @@ public sealed class AccountAuthorizationService
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(nickname) || nickname.Length > Nickname.MaxLength
-            || string.IsNullOrEmpty(password) || password.Length > MaxPasswordLength)
-        {
-            return AccountAuthorizationResult.Failure(InvalidCredentialsMessage);
-        }
-
-        var result = await _signIn.SignInAsync(nickname, password, cancellationToken);
-        if (result.IsError)
-        {
-            return AccountAuthorizationResult.Failure(
-                result.Error is IdentityError.AccountDisabled or IdentityError.AccountDeleted
-                    ? UnavailableAccountMessage
-                    : InvalidCredentialsMessage);
-        }
-
-        return await IssueAsync(request, result.Value.Account.Id, cancellationToken);
+        var access = await OpenAsync(nickname, password, cancellationToken);
+        return access.Granted
+            ? await IssueAsync(request, access.AccountId!.Value, cancellationToken)
+            : AccountAuthorizationResult.Failure(access.Error!);
     }
 
     /// <summary>Регистрирует аккаунт и сразу выдаёт код авторизации: пользователь только что задал пароль.</summary>
@@ -92,19 +80,53 @@ public sealed class AccountAuthorizationService
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var access = await CreateAsync(nickname, password, passwordRepeat, cancellationToken);
+        return access.Granted
+            ? await IssueAsync(request, access.AccountId!.Value, cancellationToken)
+            : AccountAuthorizationResult.Failure(access.Error!);
+    }
+
+    /// <summary>
+    /// Проверяет ник и пароль и возвращает аккаунт, не выдавая код авторизации: так домашняя программа
+    /// RunX Link получает право на код привязки. Неверный ник и неверный пароль дают одно сообщение.
+    /// </summary>
+    public async Task<AccountAccessResult> OpenAsync(string? nickname, string? password, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(nickname) || nickname.Length > Nickname.MaxLength
+            || string.IsNullOrEmpty(password) || password.Length > MaxPasswordLength)
+        {
+            return AccountAccessResult.Failure(InvalidCredentialsMessage);
+        }
+
+        var result = await _signIn.SignInAsync(nickname, password, cancellationToken);
+        if (result.IsError)
+        {
+            return AccountAccessResult.Failure(
+                result.Error is IdentityError.AccountDisabled or IdentityError.AccountDeleted
+                    ? UnavailableAccountMessage
+                    : InvalidCredentialsMessage);
+        }
+
+        return AccountAccessResult.Success(result.Value.Account);
+    }
+
+    /// <summary>Регистрирует аккаунт и возвращает его, не выдавая код авторизации.</summary>
+    public async Task<AccountAccessResult> CreateAsync(
+        string? nickname,
+        string? password,
+        string? passwordRepeat,
+        CancellationToken cancellationToken)
+    {
         var check = CheckRegistration(nickname, password, passwordRepeat);
         if (check is not null)
         {
-            return AccountAuthorizationResult.Failure(check);
+            return AccountAccessResult.Failure(check);
         }
 
         var result = await _registration.RegisterAsync(nickname!, password!, cancellationToken);
-        if (result.IsError)
-        {
-            return AccountAuthorizationResult.Failure(RegistrationError(result.Error!.Value));
-        }
-
-        return await IssueAsync(request, result.Value.Id, cancellationToken);
+        return result.IsSuccess
+            ? AccountAccessResult.Success(result.Value)
+            : AccountAccessResult.Failure(RegistrationError(result.Error!.Value));
     }
 
     private async Task<AccountAuthorizationResult> IssueAsync(AccountAuthorizationRequest request, AccountId accountId, CancellationToken cancellationToken)
