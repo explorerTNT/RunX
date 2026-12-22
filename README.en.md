@@ -21,7 +21,7 @@ State as of 19 December 2026. The last check on a real console: 17 December 2026
 | Component | Status |
 |---|---|
 | NEX protocol core (`RunX.Protocol`) | Written, covered by tests. Not checked with the real game |
-| Server on a VPS: reverse proxy, Let's Encrypt certificate | Deployed |
+| Server on a Linux VPS (Docker): reverse proxy, Let's Encrypt certificate | Deployed |
 | Game sessions: transport, tickets, rooms | Written, covered by integration tests with a client simulator |
 | RunX accounts and device registration | Written, covered by tests. Stored in the process memory: PostgreSQL is not connected yet, a server restart erases the accounts |
 | System layer: services the console passes before online play | Connection test, device authentication and linking a RunX account to a console profile are verified on a real console |
@@ -86,7 +86,7 @@ dotnet test RunX.slnx
 dotnet run --project src/RunX.Host
 ```
 
-About 1700 tests in six projects (`RunX.UnitTests`, `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.SecurityTests`, `RunX.AdminTests`, `RunX.ConsoleServicesTests`); a full run takes about five minutes. The same checks run on GitHub for every change.
+About 1700 tests in six projects (`RunX.UnitTests`, `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.SecurityTests`, `RunX.AdminTests`, `RunX.ConsoleServicesTests`); a full run takes about five minutes. The server builds and runs on macOS and Linux. The same checks run on Linux on GitHub for every change.
 
 The host starts on `http://localhost:5080`. Setting up the admin panel is described in [docs/operations/ADMIN.md](docs/operations/ADMIN.md) (in Russian).
 
