@@ -106,7 +106,8 @@
 	# Сервер NPLN для Splatoon 3: gRPC по HTTP/2. Игра называет именем сервера свой тенант Nintendo,
 	# сертификат для соединения подбирается запасным именем. Хост принимает HTTP/2 без шифрования.
 	# Долговременные потоки не буферизуются.
-	@npln host *.npln.srv.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
+	# Маска имени в Caddy закрывает ровно одну метку, поэтому имя тенанта записано точно.
+	@npln host t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net *.t.npln.srv.nintendo.net gamesync.npln.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
 	handle @npln {
 		reverse_proxy host:5081 {
 			transport http {
@@ -121,8 +122,10 @@
 
 # Служба сессий NPLN: игра подключается к ней отдельным соединением по адресу и порту из документа
 # сессии, а именем сервера называет тенант Nintendo или имя RunX. Тот же gRPC по HTTP/2.
-:7575 {
-	@npln host *.npln.srv.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
+# Схема указана явно: адрес без схемы на нестандартном порту поднимается без TLS.
+# Маска имени в Caddy закрывает ровно одну метку, поэтому имена тенанта перечислены точно.
+https://:7575 {
+	@npln host t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net *.t.npln.srv.nintendo.net gamesync.npln.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
 	handle @npln {
 		reverse_proxy host:5082 {
 			transport http {
