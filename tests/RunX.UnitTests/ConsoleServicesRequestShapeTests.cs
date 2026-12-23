@@ -63,6 +63,13 @@ public sealed class ConsoleServicesRequestShapeTests
     }
 
     [Fact]
+    public void Cookies_ShowNamesWithoutValues()
+    {
+        Assert.Equal("_lt, session_id", ConsoleRequestShape.DescribeCookies("session_id=" + Secret + "; _lt=" + Secret + "; =empty;"));
+        Assert.Equal(string.Empty, ConsoleRequestShape.DescribeCookies(string.Empty));
+    }
+
+    [Fact]
     public void Description_IsSingleLine()
     {
         var description = ConsoleRequestShape.DescribeQuery(

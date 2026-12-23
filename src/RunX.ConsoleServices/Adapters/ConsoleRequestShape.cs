@@ -8,8 +8,8 @@ namespace RunX.ConsoleServices.Adapters;
 
 /// <summary>
 /// Структура запроса консоли для журнала отладки: наличие токена в заголовке
-/// <c>Authorization</c>, пользовательский агент, имена параметров строки запроса, формы
-/// и полей JSON с их типами. Значения не записываются, кроме параметров запроса
+/// <c>Authorization</c>, имена cookie без значений, пользовательский агент, имена
+/// параметров строки запроса, формы и полей JSON с их типами. Значения не записываются, кроме параметров запроса
 /// авторизации без идентификаторов (клиент, адрес возврата, тип ответа, права, тема):
 /// по ним видно, какой поток консоли пришёл. Токены, коды, <c>state</c>, <c>nonce</c>
 /// и идентификаторы в журнал не попадают.
@@ -46,6 +46,12 @@ public static class ConsoleRequestShape
             parts.Add("токен доступа в заголовке");
         }
 
+        var cookies = DescribeCookies(request.Headers.Cookie.ToString());
+        if (cookies.Length > 0)
+        {
+            parts.Add("cookie: " + cookies);
+        }
+
         var agent = OneLine(request.Headers.UserAgent.ToString());
         if (agent.Length > 0)
         {
@@ -55,6 +61,19 @@ public static class ConsoleRequestShape
         parts.Add(DescribeQuery(request.Query));
         parts.Add(await DescribeBodyAsync(request));
         return string.Join("; ", parts);
+    }
+
+    /// <summary>Возвращает отсортированные имена cookie из заголовка <c>Cookie</c> без значений или пустую строку.</summary>
+    public static string DescribeCookies(string header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        var names = header.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => OneLine(part.Split('=')[0]))
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        names.Sort(StringComparer.Ordinal);
+        return string.Join(", ", names);
     }
 
     /// <summary>Описывает параметры строки запроса или формы: имена, а для открытых имён и значения.</summary>
