@@ -46,10 +46,15 @@ builder.Services.AddAdmin(builder.Configuration);
 // Службы системного слоя для консоли: подтверждение устройства, токены приложений, лицензии.
 // Их маршруты выбираются по пути запроса, поэтому конвейер панели они не затрагивают.
 builder.Services.AddConsoleServices(builder.Configuration);
+// Потоки NPLN держатся открытыми минутами: при остановке хоста они завершаются по сигналу службы,
+// а долгие соединения не должны задерживать перезапуск. Десяти секунд хватает на корректное завершение.
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(10));
+
 // Сервер NPLN для Splatoon 3: вход в тенант, расписание и остальные службы игры.
 builder.Services.AddNpln(builder.Configuration);
 builder.Services.AddScheduleNpln(builder.Configuration);
 builder.Services.AddContentNpln(builder.Configuration);
+builder.Services.AddSocialNpln(builder.Configuration);
 
 var app = builder.Build();
 
@@ -65,6 +70,7 @@ app.UseNplnRequestLog();
 app.MapNpln(npln.Port);
 app.MapScheduleNpln(npln.Port);
 app.MapContentNpln(npln.Port);
+app.MapSocialNpln(npln.Port);
 // Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
 // уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))

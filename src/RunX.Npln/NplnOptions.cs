@@ -25,4 +25,10 @@ public sealed class NplnOptions
 
     /// <summary>Начальный уровень игрока для нового сохранения, от 1 до 10. С 4 открываются salmon run, магазины и шкафчики.</summary>
     public int StarterLevel { get; set; } = 4;
+
+    /// <summary>
+    /// Игроку без друзей возвращается единственная запись друга, он сам. Пустой список друзей измеренно
+    /// роняет разборщик площадки игры. Допущение до проверки на консоли, описано в SelfFriendDirectory.
+    /// </summary>
+    public bool SelfFriendWhenAlone { get; set; } = true;
 }

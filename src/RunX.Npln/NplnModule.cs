@@ -22,7 +22,14 @@ public static class NplnModule
         services.TryAddSingleton<INplnTokenSigner, EphemeralEs256TokenSigner>();
         services.AddSingleton<INplnRefreshTokenStore, InMemoryRefreshTokenStore>();
         services.AddSingleton<INplnUserRegistry, InMemoryUserRegistry>();
-        services.AddSingleton<INplnPlayerDirectory, RunXPlayerDirectory>();
+        services.AddSingleton<RunXPlayerDirectory>();
+        services.AddSingleton<INplnPlayerDirectory>(provider =>
+        {
+            var inner = provider.GetRequiredService<RunXPlayerDirectory>();
+            return provider.GetRequiredService<NplnOptions>().SelfFriendWhenAlone
+                ? new SelfFriendDirectory(inner, provider.GetRequiredService<INplnUserRegistry>())
+                : inner;
+        });
         services.AddSingleton<NplnTokenIssuer>();
         services.AddSingleton<NplnIdentityResolver>();
         services.AddSingleton(NplnTenant.Splatoon3);
