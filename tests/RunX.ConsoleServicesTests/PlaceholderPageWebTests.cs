@@ -16,6 +16,7 @@ public sealed class PlaceholderPageWebTests
     [InlineData("eshop.nintendo.net", "/")]
     [InlineData("eshop.nintendo.net", "/nintendo/anything")]
     [InlineData("lp1.nso.nintendo.net", "/")]
+    [InlineData("runx.nintendo.com", "/switch")]
     public async Task Page_IsServedOnItsHostWithoutScripts(string host, string path)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();
@@ -42,9 +43,11 @@ public sealed class PlaceholderPageWebTests
         using var client = app.CreateClient();
 
         using var shop = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/", "eshop.nintendo.net"));
+        using var page = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/switch", "runx.nintendo.com"));
         using var nso = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/", "lp1.nso.nintendo.net"));
 
         Assert.Contains("Магазин Nintendo в RunX не работает", await ConsoleTestRequests.BodyAsync(shop), StringComparison.Ordinal);
+        Assert.Contains("Магазин Nintendo в RunX не работает", await ConsoleTestRequests.BodyAsync(page), StringComparison.Ordinal);
         Assert.Contains("считается с действующей подпиской", await ConsoleTestRequests.BodyAsync(nso), StringComparison.Ordinal);
     }
 
@@ -64,6 +67,7 @@ public sealed class PlaceholderPageWebTests
     [InlineData(null)]
     [InlineData(ConsoleServicesTestApp.NewsHost)]
     [InlineData(ConsoleServicesTestApp.BaasHost)]
+    [InlineData("nintendo.com")]
     public async Task Page_ForOtherHosts_Returns404(string? host)
     {
         await using var app = await ConsoleServicesTestApp.StartAsync();

@@ -23,8 +23,15 @@ public static class PlaceholderPage
     /// <summary>Имя веб-приложения Nintendo Switch Online.</summary>
     public const string NsoHost = "lp1.nso.nintendo.net";
 
+    /// <summary>
+    /// Имя, на которое модуль заменяет адрес магазина в данных запуска: обычный http на имени
+    /// вида <c>*.nintendo.com</c> разрешён списком адресов апплета магазина, а DNS консоли
+    /// направляет его на сервер RunX.
+    /// </summary>
+    public const string ShopPageHost = "runx.nintendo.com";
+
     /// <summary>Имена серверов, на которых показывается страница.</summary>
-    public static readonly string[] Hosts = [ShopHost, NsoHost];
+    public static readonly string[] Hosts = [ShopHost, ShopPageHost, NsoHost];
 
     private const string About = "RunX Network: независимый проект, он не является продуктом Nintendo и не связан с Nintendo.";
 
@@ -56,6 +63,11 @@ public static class PlaceholderPage
     {
         ArgumentNullException.ThrowIfNull(host);
         var page = Pages.GetValueOrDefault(host.Split(':')[0].Trim().ToLowerInvariant(), Generic);
+        if (page.Equals(Generic) && string.Equals(host.Split(':')[0].Trim(), ShopPageHost, StringComparison.OrdinalIgnoreCase))
+        {
+            page = Pages[ShopHost];
+        }
+
         var builder = new StringBuilder(1024);
         builder.Append("<!DOCTYPE html>\n<html lang=\"ru\">\n<head>\n<meta charset=\"utf-8\">\n");
         builder.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
