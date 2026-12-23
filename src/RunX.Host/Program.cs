@@ -6,6 +6,7 @@ using RunX.ConsoleServices;
 using RunX.Host;
 using RunX.Npln;
 using RunX.Npln.Adapters;
+using RunX.Npln.Adapters.Content;
 
 // Команда генерации хеша пароля администратора работает без запуска веб-сервера:
 // dotnet run --project src/RunX.Host -- hash-password
@@ -48,6 +49,7 @@ builder.Services.AddConsoleServices(builder.Configuration);
 // Сервер NPLN для Splatoon 3: вход в тенант, расписание и остальные службы игры.
 builder.Services.AddNpln(builder.Configuration);
 builder.Services.AddScheduleNpln(builder.Configuration);
+builder.Services.AddContentNpln(builder.Configuration);
 
 var app = builder.Build();
 
@@ -62,6 +64,7 @@ var npln = app.Services.GetRequiredService<NplnOptions>();
 app.UseNplnRequestLog();
 app.MapNpln(npln.Port);
 app.MapScheduleNpln(npln.Port);
+app.MapContentNpln(npln.Port);
 // Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
 // уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
