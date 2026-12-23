@@ -13,6 +13,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      # Служба сессий NPLN (игровые комнаты Splatoon 3): отдельное соединение игры по HTTP/2.
+      - "7575:7575"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -47,11 +49,22 @@ services:
       # Структура запросов консоли (имена параметров без значений) в журнале хоста: по нему выясняются
       # форматы служб, которые ещё не реализованы. Токены, коды и идентификаторы не записываются.
       Logging__LogLevel__RunX.ConsoleServices.Requests: Debug
+      # Сервер NPLN: HTTP/2 без шифрования внутри сети проекта, шифрование снимает прокси.
+      Kestrel__Endpoints__Npln__Url: http://0.0.0.0:5081
+      Kestrel__Endpoints__Npln__Protocols: Http2
+      Kestrel__Endpoints__NplnSessions__Url: http://0.0.0.0:5082
+      Kestrel__Endpoints__NplnSessions__Protocols: Http2
+      # Публичное имя сервера RunX: его и порт 7575 игра получает адресом службы сессий.
+      Npln__PublicHost: ${RUNX_DOMAIN:?Задайте RUNX_DOMAIN в .env}
+      Npln__PublicSessionPort: "7575"
     volumes:
       # Ключи защиты данных: с ними вход администратора переживает перезапуск и обновление контейнера.
       - host_keys:/home/app/.aspnet/DataProtection-Keys
       # Ключ подписи токенов для консоли: с ним токены переживают перезапуск и обновление контейнера.
       - console_keys:/var/lib/runx/console-services
+    ports:
+      # Измерение задержки: игра шлёт STUN-запросы серверу из списка NPLN по UDP.
+      - "3478:3478/udp"
     networks:
       - runx
     logging:

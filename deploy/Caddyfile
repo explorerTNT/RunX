@@ -1,3 +1,10 @@
+{
+	# Игра Splatoon 3 строит защищённое соединение собственной реализацией и называет именем сервера
+	# тенант Nintendo, для которого публичного сертификата не существует. Неизвестное имя получает
+	# запасной сертификат RunX: соединение устанавливается с обычным сертификатом проекта.
+	fallback_sni {$RUNX_DOMAIN}
+}
+
 (nintendo_json_headers) {
 	header Content-Type "application/json"
 	header Cache-Control "max-age=0, no-cache, no-store"
@@ -94,6 +101,35 @@
 	@console_services host dauth-lp1.ndas.srv.nintendo.net dcert-lp1.ndas.srv.nintendo.net acert-lp1.ndas.srv.nintendo.net aauth-lp1.ndas.srv.nintendo.net aauth.hac.lp1.ndas.srv.nintendo.net dragons.hac.lp1.dragons.nintendo.net dragonst.hac.lp1.dragons.nintendo.net tigers.hac.lp1.dragons.nintendo.net *.baas.nintendo.com accounts.nintendo.com api.accounts.nintendo.com god.hac.lp1.penne.srv.nintendo.net val.hac.penne.srv.nintendo.net val.hac.lp1.penne.srv.nintendo.net fro-3.hac.lp1.penne.srv.nintendo.net beach.hac.lp1.eshop.nintendo.net app.lp1.five.nintendo.net capi.lp1.op2.nintendo.net gw.hac.lp1.vermillion.srv.nintendo.net bcat-topics-lp1.cdn.nintendo.net bcat-list-lp1.cdn.nintendo.net bcat-data-lp1.cdn.nintendo.net bcat-web-lp1.cdn.nintendo.net lp1.nso.nintendo.net eshop.nintendo.net hac.lp1.savanna.srv.nintendo.net
 	handle @console_services {
 		reverse_proxy host:5080
+	}
+
+	# Сервер NPLN для Splatoon 3: gRPC по HTTP/2. Игра называет именем сервера свой тенант Nintendo,
+	# сертификат для соединения подбирается запасным именем. Хост принимает HTTP/2 без шифрования.
+	# Долговременные потоки не буферизуются.
+	@npln host *.npln.srv.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
+	handle @npln {
+		reverse_proxy host:5081 {
+			transport http {
+				versions h2c
+			}
+			flush_interval -1
+		}
+	}
+
+	respond 404
+}
+
+# Служба сессий NPLN: игра подключается к ней отдельным соединением по адресу и порту из документа
+# сессии, а именем сервера называет тенант Nintendo или имя RunX. Тот же gRPC по HTTP/2.
+:7575 {
+	@npln host *.npln.srv.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
+	handle @npln {
+		reverse_proxy host:5082 {
+			transport http {
+				versions h2c
+			}
+			flush_interval -1
+		}
 	}
 
 	respond 404
