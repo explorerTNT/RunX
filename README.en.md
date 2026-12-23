@@ -27,12 +27,12 @@ State as of 23 December 2026. The last check on a real console: 23 December 2026
 | System layer: services the console passes before online play | Verified on a real console: connection test, device authentication, linking a RunX account to a console profile, the profile page, friends, membership |
 | System menus: single sign-on, the shop, the Nintendo Switch Online app, news | Partly, see "What already works" below |
 | Console module (C++, Atmosphère) | Build 0.2.23 is verified on a console, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
-| Splatoon 3 connects to RunX (NPLN protocol) | The NPLN server is in development, not verified on a console |
+| Splatoon 3 connects to RunX (NPLN protocol) | The NPLN server is written and covered by tests with a real gRPC client; not verified on a real console. For the game to accept the RunX certificate a change in the game itself is needed, decided by the project owner |
 | Super Smash Bros. Ultimate connects to RunX | Not verified |
 | A match between two consoles | Not verified |
 | Public service | None |
 
-In plain words: the project owner's console connects to RunX, links a RunX account to a console profile and works with it in the system menus. Nobody can play through RunX yet: the server for the first game is in development, and there is no second console for a match. There is no public service: during development each contributor runs the RunX server on their own machine.
+In plain words: the project owner's console connects to RunX, links a RunX account to a console profile and works with it in the system menus. Nobody can play through RunX yet: the server for Splatoon 3 is written but has not been checked on a console yet, and there is no second console for a match. There is no public service: during development each contributor runs the RunX server on their own machine.
 
 ### What already works
 
@@ -46,7 +46,8 @@ Verified on a real console on 23 December 2026:
 Deployed, but not confirmed on a console:
 
 - RunX pages in place of the shop and of the Nintendo Switch Online app;
-- single sign-on: the server answers with a redirect for the shop, the licences and the Nintendo Switch Online app, but the console does not accept the answer yet.
+- single sign-on: the server answers with a redirect for the shop, the licences and the Nintendo Switch Online app, but the console does not accept the answer yet;
+- the NPLN server for Splatoon 3: sign-in, schedule, player records, rooms and matching ([protocol description](docs/protocols/NPLN.en.md)).
 
 Not working yet:
 
@@ -108,7 +109,7 @@ dotnet test RunX.slnx
 dotnet run --project src/RunX.Host
 ```
 
-About 1700 tests in six projects (`RunX.UnitTests`, `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.SecurityTests`, `RunX.AdminTests`, `RunX.ConsoleServicesTests`); a full run takes about five minutes. The server builds and runs on macOS and Linux. The same checks run on Linux on GitHub for every change.
+About 1960 tests in seven projects (`RunX.UnitTests`, `RunX.ProtocolTests`, `RunX.IntegrationTests`, `RunX.SecurityTests`, `RunX.AdminTests`, `RunX.ConsoleServicesTests`, `RunX.NplnTests`); a full run takes a few minutes. The server builds and runs on macOS and Linux. The same checks run on Linux on GitHub for every change.
 
 The host starts on `http://localhost:5080`. Setting up the admin panel is described in [docs/operations/ADMIN.md](docs/operations/ADMIN.md) (in Russian).
 
@@ -126,9 +127,10 @@ RunX/
 │   ├── RunX.Matchmaking/     # rooms and player matching
 │   ├── RunX.GameAdapters/    # adapters for specific games
 │   ├── RunX.ConsoleServices/ # services the console passes before online play
+│   ├── RunX.Npln/            # NPLN server for Splatoon 3
 │   ├── RunX.Admin/           # admin panel and audit
 │   └── RunX.Infrastructure/  # configuration and logging; PostgreSQL is planned
-├── tests/                    # UnitTests, ProtocolTests, IntegrationTests, SecurityTests, AdminTests, ConsoleServicesTests
+├── tests/                    # UnitTests, ProtocolTests, IntegrationTests, SecurityTests, AdminTests, ConsoleServicesTests, NplnTests
 ├── docs/                     # architecture, protocols, operations, security, legal
 ├── deploy/                   # deployment configuration
 ├── scripts/                  # build and maintenance scripts
@@ -153,6 +155,7 @@ RunX/
 - [Roadmap](docs/architecture/ROADMAP.md): stages and acceptance.
 - [Console connection model](docs/architecture/CONNECTION_MODEL.md) and [system layer](docs/architecture/SYSTEM_LAYER.md): how the console works with the RunX server.
 - [RunX accounts](docs/architecture/ACCOUNTS.md).
+- [NPLN protocol, Splatoon 3](docs/protocols/NPLN.en.md): the server, assumptions and open questions.
 - [AGENTS.md](AGENTS.md): context and rules for AI agents.
 
 Documents other than this file and `CONTRIBUTING.en.md` are written in Russian.
