@@ -7,6 +7,7 @@ using RunX.Host;
 using RunX.Npln;
 using RunX.Npln.Adapters;
 using RunX.Npln.Adapters.Content;
+using RunX.Npln.Adapters.Sessions;
 
 // Команда генерации хеша пароля администратора работает без запуска веб-сервера:
 // dotnet run --project src/RunX.Host -- hash-password
@@ -55,6 +56,9 @@ builder.Services.AddNpln(builder.Configuration);
 builder.Services.AddScheduleNpln(builder.Configuration);
 builder.Services.AddContentNpln(builder.Configuration);
 builder.Services.AddSocialNpln(builder.Configuration);
+// Итог матча уходит в таблицы лидеров и счётчики расписания: приёмник регистрируется раньше службы сессий.
+builder.Services.AddSingleton<RunX.Npln.Ports.Sessions.INplnMatchResultSink, MatchResultVerdicts>();
+builder.Services.AddSessionsNpln(builder.Configuration);
 
 var app = builder.Build();
 
@@ -71,6 +75,7 @@ app.MapNpln(npln.Port);
 app.MapScheduleNpln(npln.Port);
 app.MapContentNpln(npln.Port);
 app.MapSocialNpln(npln.Port);
+app.MapSessionsNpln(npln.Port);
 // Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
 // уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
