@@ -39,15 +39,15 @@ public sealed class AccountsSingleSignOnWebTests
         var location = ConsoleTestFlow.ParseRedirect(await ConsoleTestFlow.ReadRedirectAsync(response));
         Assert.Equal("nintendo", location.Scheme);
         Assert.Equal("e-license.nx.sys", location.Authority);
-        Assert.Equal(State, location.Query["state"]);
-        Assert.Matches("^[A-Za-z0-9_-]{43}$", location.Query["code"]);
-        Assert.Equal(location.Query["code"], location.Fragment["code"]);
+        Assert.Equal(State, location.Fragment["state"]);
+        Assert.Matches("^[A-Za-z0-9_-]{43}$", location.Fragment["code"]);
+        Assert.Empty(location.Query);
         Assert.True(response.Headers.CacheControl?.NoStore);
 
         // Код обменивается на токены клиента аппарата: токен доступа выпущен для его аудитории.
         using var exchanged = await client.SendAsync(ConsoleTestRequests.Form(
             HttpMethod.Post, "/connect/1.0.0/api/token", ConsoleServicesTestApp.AccountsHost,
-            ("grant_type", "authorization_code"), ("code", location.Query["code"]), ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect)));
+            ("grant_type", "authorization_code"), ("code", location.Fragment["code"]), ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect)));
         Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
         var issued = ConsoleJwt.Payload((await ConsoleTestRequests.ReadJsonAsync(exchanged)).GetProperty("access_token").GetString()!);
         Assert.Equal(LicenseClientId, issued.GetProperty("aud").GetString());
@@ -70,20 +70,54 @@ public sealed class AccountsSingleSignOnWebTests
         using var response = await client.SendAsync(request);
 
         var location = ConsoleTestFlow.ParseRedirect(await ConsoleTestFlow.ReadRedirectAsync(response));
-        Assert.Matches("^[A-Za-z0-9_-]{43}$", location.Query["code"]);
-        Assert.Equal(State, location.Query["state"]);
-        var identifier = ConsoleJwt.Payload(location.Query["id_token"]!);
+
+        // Клиенту лицензий параметры уходят во фрагмент, как поток входа в аккаунт у настоящего сервера.
+        Assert.Matches("^[A-Za-z0-9_-]{43}$", location.Fragment["code"]);
+        Assert.Equal(State, location.Fragment["state"]);
+        Assert.Empty(location.Query);
+        var identifier = ConsoleJwt.Payload(location.Fragment["id_token"]!);
         Assert.Equal(LicenseClientId, identifier.GetProperty("aud").GetString());
         Assert.Equal(Nonce, identifier.GetProperty("nonce").GetString());
 
         // Обмен кода возвращает токен доступа, к которому привязан идентификатор из адреса возврата.
         using var exchanged = await client.SendAsync(ConsoleTestRequests.Form(
             HttpMethod.Post, "/connect/1.0.0/api/token", ConsoleServicesTestApp.AccountsHost,
-            ("grant_type", "authorization_code"), ("code", location.Query["code"]), ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect)));
+            ("grant_type", "authorization_code"), ("code", location.Fragment["code"]), ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect)));
         var tokens = await ConsoleTestRequests.ReadJsonAsync(exchanged);
         Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
         Assert.Equal(identifier.GetProperty("at_hash").GetString(),
             ConsoleJwt.Payload(tokens.GetProperty("id_token").GetString()!).GetProperty("at_hash").GetString());
+    }
+
+    // Вид адреса возврата назначен каждому клиенту до проверки на консоли: магазину и лицензиям фрагмент,
+    // приложению Nintendo Switch Online строка запроса.
+    [Theory]
+    [InlineData(AccountSingleSignOnCallback.ShopClientId, "nintendo://shop.nx.sys", AccountRedirectForm.Fragment)]
+    [InlineData(AccountSingleSignOnCallback.LicenseClientId, LicenseRedirect, AccountRedirectForm.Fragment)]
+    [InlineData(AccountSingleSignOnCallback.NsoClientId, "nintendo://lhub.nx.sys", AccountRedirectForm.Query)]
+    public async Task Authorize_CallbackForm_IsChosenPerClient(string clientId, string redirect, AccountRedirectForm form)
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var browser = app.CreateBrowserClient();
+        using var client = app.CreateClient();
+        await ConsoleTestFlow.RegisterRunXAccountAsync(app, "RunXPlayer");
+        var accessToken = await AccessTokenAsync(browser, client);
+        var request = ConsoleTestRequests.Form(HttpMethod.Post, "/connect/1.0.0/authorize", ConsoleServicesTestApp.AccountsHost,
+            ("client_id", clientId), ("redirect_uri", redirect), ("response_type", "code id_token"),
+            ("scope", "openid"), ("state", State), ("nonce", Nonce), ("prompt", "none"));
+        request.WithHeader("Authorization", "Bearer " + accessToken);
+
+        using var response = await client.SendAsync(request);
+
+        var location = ConsoleTestFlow.ParseRedirect(await ConsoleTestFlow.ReadRedirectAsync(response));
+        var parameters = form == AccountRedirectForm.Fragment ? location.Fragment : location.Query;
+        Assert.Equal(form == AccountRedirectForm.Fragment ? 0 : 4, location.Query.Count);
+        Assert.Equal(form == AccountRedirectForm.Fragment ? 3 : 0, location.Fragment.Count);
+        Assert.Matches("^[A-Za-z0-9_-]{43}$", parameters["code"]);
+        Assert.Equal(State, parameters["state"]);
+        var identifier = ConsoleJwt.Payload(parameters["id_token"]!);
+        Assert.Equal(clientId, identifier.GetProperty("aud").GetString());
+        Assert.Equal(form == AccountRedirectForm.Query, parameters.ContainsKey("session_state"));
     }
 
     [Fact]

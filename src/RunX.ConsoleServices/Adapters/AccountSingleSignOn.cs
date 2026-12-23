@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using RunX.ConsoleServices.Domain;
 
 namespace RunX.ConsoleServices.Adapters;
@@ -10,7 +11,7 @@ namespace RunX.ConsoleServices.Adapters;
 /// апплета (лицензии, приложение Nintendo Switch Online, страница профиля) без страницы
 /// входа: аккаунт уже известен из токена. Параметры запроса берутся из строки запроса,
 /// формы или объекта JSON: какой вид посылает консоль, выясняется по журналу отладки.
-/// Ответ 302 с адресом возврата консоли, как после входа на странице.
+/// Ответ 302 с адресом возврата консоли; вид адреса выбирает <see cref="AccountSingleSignOnCallback"/>.
 /// Значение токена и параметр <c>state</c> в журнал не попадают.
 /// </summary>
 internal static class AccountSingleSignOn
@@ -25,12 +26,14 @@ internal static class AccountSingleSignOn
         string accessToken,
         AccountAuthorizationService authorizations,
         AccountTokenReader reader,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentException.ThrowIfNullOrEmpty(accessToken);
         ArgumentNullException.ThrowIfNull(authorizations);
         ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
         // Сначала токен: каким бы ни было тело, чужой токен получает один и тот же отказ.
         AccountTokenSubject subject;
@@ -59,9 +62,14 @@ internal static class AccountSingleSignOn
             return Denied();
         }
 
-        // Заголовок задаётся строкой без разбора адреса: адрес возврата собирает AccountCallback.
+        // Заголовок задаётся строкой без разбора адреса: класс Uri нормализует неизвестную схему консоли.
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.Location] = AccountCallback.Location(result.Code!, result.CodeValue!, result.IdToken);
+        context.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.Location] =
+            AccountSingleSignOnCallback.Location(result.Code!, result.CodeValue!, result.IdToken);
+        loggerFactory.CreateLogger(ConsoleEndpointFilter.Category).LogDebug(
+            "Единый вход: клиент {ClientId}, адрес возврата в виде {Form}",
+            request.ClientId,
+            AccountSingleSignOnCallback.FormOf(request.ClientId) == AccountRedirectForm.Fragment ? "фрагмент" : "строка запроса");
         return Results.StatusCode(StatusCodes.Status302Found);
     }
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using RunX.Admin;
 using RunX.ConsoleServices.Domain;
@@ -100,17 +101,19 @@ internal static class AccountsEndpoints
         AccountAuthorizationService authorizations,
         AccountTokenReader tokens,
         IAntiforgery antiforgery,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(authorizations);
         ArgumentNullException.ThrowIfNull(tokens);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
         // Запрос с токеном доступа в заголовке это не отправка формы, а единый вход:
         // системный апплет консоли получает код авторизации без страницы входа.
         if (ConsoleBearer.Read(context.Request) is { } accessToken)
         {
-            return await AccountSingleSignOn.RespondAsync(context, accessToken, authorizations, tokens, cancellationToken);
+            return await AccountSingleSignOn.RespondAsync(context, accessToken, authorizations, tokens, loggerFactory, cancellationToken);
         }
 
         ArgumentNullException.ThrowIfNull(antiforgery);
