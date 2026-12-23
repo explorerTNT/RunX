@@ -50,6 +50,8 @@ services:
       # форматы служб, которые ещё не реализованы. Токены, коды и идентификаторы не записываются.
       Logging__LogLevel__RunX.ConsoleServices.Requests: Debug
       # Сервер NPLN: HTTP/2 без шифрования внутри сети проекта, шифрование снимает прокси.
+      # Явные endpoints Kestrel заменяют адрес из ASPNETCORE_URLS, поэтому главный порт задаётся тоже явно.
+      Kestrel__Endpoints__Web__Url: http://0.0.0.0:5080
       Kestrel__Endpoints__Npln__Url: http://0.0.0.0:5081
       Kestrel__Endpoints__Npln__Protocols: Http2
       Kestrel__Endpoints__NplnSessions__Url: http://0.0.0.0:5082
