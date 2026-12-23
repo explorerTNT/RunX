@@ -10,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\RunX.Admin\RunX.Admin.csproj" />
     <ProjectReference Include="..\RunX.ConsoleServices\RunX.ConsoleServices.csproj" />
+    <!-- Сервер NPLN: игры вроде Splatoon 3 заходят в онлайн через gRPC. -->
+    <ProjectReference Include="..\RunX.Npln\RunX.Npln.csproj" />
   </ItemGroup>
 
 </Project>

@@ -4,6 +4,8 @@ using RunX.Admin;
 using RunX.Admin.Adapters.Security;
 using RunX.ConsoleServices;
 using RunX.Host;
+using RunX.Npln;
+using RunX.Npln.Adapters;
 
 // Команда генерации хеша пароля администратора работает без запуска веб-сервера:
 // dotnet run --project src/RunX.Host -- hash-password
@@ -43,6 +45,9 @@ builder.Services.AddAdmin(builder.Configuration);
 // Службы системного слоя для консоли: подтверждение устройства, токены приложений, лицензии.
 // Их маршруты выбираются по пути запроса, поэтому конвейер панели они не затрагивают.
 builder.Services.AddConsoleServices(builder.Configuration);
+// Сервер NPLN для Splatoon 3: вход в тенант, расписание и остальные службы игры.
+builder.Services.AddNpln(builder.Configuration);
+builder.Services.AddScheduleNpln(builder.Configuration);
 
 var app = builder.Build();
 
@@ -52,6 +57,11 @@ app.UseConsoleServices();
 app.UseAdmin();
 app.MapAdmin();
 app.MapConsoleServices();
+// Службы NPLN слушают только HTTP/2: порты заданы конфигурацией Kestrel (deploy/compose.yaml).
+var npln = app.Services.GetRequiredService<NplnOptions>();
+app.UseNplnRequestLog();
+app.MapNpln(npln.Port);
+app.MapScheduleNpln(npln.Port);
 // Вне среды разработки за обратным прокси нужна обработка пересланных заголовков: иначе cookie входа
 // уходит без флага Secure, а лимиты и аудит видят адрес прокси. Прямая работа по HTTPS предупреждения не требует.
 if (!app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
