@@ -26,5 +26,6 @@
 |---|---|---|
 | [NintendoClients](https://github.com/kinnay/NintendoClients) и его [вики](https://github.com/kinnay/NintendoClients/wiki) | Обзор тем NEX, PRUDP, RMC, NPLN, PIA и отдельных игр | Нет |
 | [Contributor Covenant](https://www.contributor-covenant.org/) | Ориентир для структуры собственного кодекса поведения | Нет |
+| [OpenPak npln](https://github.com/openpak/npln) (AGPL-3.0-only): журнал фактов `titles/splatoon-3/docs/provenance.md` и описание служб | Сведения о том, какие вызовы NPLN делает настоящая консоль Splatoon 3 и какие ответы она принимает; поведение служб `RunX.Npln` написано на C# заново по этим сведениям | Нет (схема протокола учтена в таблице заимствований) |
 
 Требования, границы и структура репозитория определены проектным брифом RunX Network, внутренним документом проекта, который в репозиторий не входит.
