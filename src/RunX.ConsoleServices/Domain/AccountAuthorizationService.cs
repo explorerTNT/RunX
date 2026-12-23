@@ -33,6 +33,7 @@ public sealed class AccountAuthorizationService
     private readonly RegistrationService _registration;
     private readonly IAuthorizationCodeStore _codes;
     private readonly IAccountDirectory _accounts;
+    private readonly AccountTokenIssuer _tokens;
     private readonly IConsoleRandom _random;
     private readonly IConsoleDigest _digest;
     private readonly TimeProvider _clock;
@@ -43,6 +44,7 @@ public sealed class AccountAuthorizationService
         RegistrationService registration,
         IAuthorizationCodeStore codes,
         IAccountDirectory accounts,
+        AccountTokenIssuer tokens,
         IConsoleRandom random,
         IConsoleDigest digest,
         TimeProvider clock)
@@ -51,6 +53,7 @@ public sealed class AccountAuthorizationService
         ArgumentNullException.ThrowIfNull(registration);
         ArgumentNullException.ThrowIfNull(codes);
         ArgumentNullException.ThrowIfNull(accounts);
+        ArgumentNullException.ThrowIfNull(tokens);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(digest);
         ArgumentNullException.ThrowIfNull(clock);
@@ -58,6 +61,7 @@ public sealed class AccountAuthorizationService
         _registration = registration;
         _codes = codes;
         _accounts = accounts;
+        _tokens = tokens;
         _random = random;
         _digest = digest;
         _clock = clock;
@@ -95,7 +99,8 @@ public sealed class AccountAuthorizationService
     /// <summary>
     /// Выдаёт код авторизации по токену доступа (единый вход): системный апплет консоли
     /// получает код для своего клиента без страницы входа. Отключённый и удалённый аккаунт
-    /// кода не получает.
+    /// кода не получает. В гибридном ответе (код и идентификатор) вместе с кодом выдаётся
+    /// идентификатор, связанный с токеном доступа: этот же токен вернёт обмен кода.
     /// </summary>
     /// <param name="token">Субъект проверенного токена доступа.</param>
     /// <param name="request">Запрос авторизации апплета: клиент, адрес возврата, состояние.</param>
@@ -111,7 +116,15 @@ public sealed class AccountAuthorizationService
             return AccountAuthorizationResult.Failure(UnavailableAccountMessage);
         }
 
-        return await IssueAsync(request, token.AccountId, cancellationToken);
+        var result = await IssueAsync(request, token.AccountId, cancellationToken);
+        if (!result.Granted || !request.ReturnsIdToken)
+        {
+            return result;
+        }
+
+        var issued = result.Code!.WithAccessToken(_tokens.IssueAccessToken(result.Code.Subject).Token);
+        await _codes.SaveAsync(issued, cancellationToken);
+        return AccountAuthorizationResult.Success(issued, result.CodeValue!, _tokens.IssueIdToken(issued.Subject, issued.AccessToken!).Token);
     }
 
     /// <summary>

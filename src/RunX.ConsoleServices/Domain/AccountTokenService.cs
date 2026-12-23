@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RunX.ConsoleServices.Ports;
 using RunX.Identity.Domain;
 using RunX.Identity.Ports;
@@ -22,6 +23,7 @@ public sealed class AccountTokenService
     private readonly AccountTokenReader _reader;
     private readonly IAccountDirectory _accounts;
     private readonly IConsoleDigest _digest;
+    private readonly TimeProvider _clock;
 
     /// <summary>Создаёт сценарий обмена токенами.</summary>
     public AccountTokenService(
@@ -30,7 +32,8 @@ public sealed class AccountTokenService
         AccountTokenReader reader,
         IAccountDirectory accounts,
         IConsoleDigest digest,
-        AccountLinkCodeService linkCodes)
+        AccountLinkCodeService linkCodes,
+        TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(codes);
         ArgumentNullException.ThrowIfNull(issuer);
@@ -39,6 +42,8 @@ public sealed class AccountTokenService
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(digest);
+        ArgumentNullException.ThrowIfNull(clock);
+        _clock = clock;
         _codes = codes;
         _issuer = issuer;
         _reader = reader;
@@ -61,6 +66,7 @@ public sealed class AccountTokenService
         ArgumentNullException.ThrowIfNull(credential);
 
         AccountTokenSubject subject;
+        IssuedToken access;
         string sessionToken;
         string refreshToken;
         string effectiveScope;
@@ -81,6 +87,7 @@ public sealed class AccountTokenService
                     refreshToken = _issuer.IssueRefreshToken(linked).Token;
                     effectiveScope = scope ?? AccountAuthorizationRequest.DefaultScope;
                     subject = linked;
+                    access = _issuer.IssueAccessToken(subject);
                     break;
                 }
 
@@ -94,6 +101,12 @@ public sealed class AccountTokenService
                 refreshToken = _issuer.IssueRefreshToken(code.Subject).Token;
                 effectiveScope = code.Scope;
                 subject = code.Subject;
+
+                // Для гибридного ответа единого входа обмен возвращает тот же токен доступа,
+                // к которому привязан выданный ранее идентификатор, пока тот не истёк.
+                access = code.AccessToken is { } preissued && Remaining(preissued) is { } seconds
+                    ? new IssuedToken(preissued, seconds)
+                    : _issuer.IssueAccessToken(subject);
                 break;
             case AccountTokenGrant.RefreshToken:
                 if (Read(credential, AccountTokenIssuer.RefreshTokenType) is not { } refreshed)
@@ -102,6 +115,7 @@ public sealed class AccountTokenService
                 }
 
                 subject = refreshed;
+                access = _issuer.IssueAccessToken(subject);
                 refreshToken = credential;
                 sessionToken = _issuer.IssueSessionToken(subject).Token;
                 effectiveScope = scope ?? AccountAuthorizationRequest.DefaultScope;
@@ -113,6 +127,7 @@ public sealed class AccountTokenService
                 }
 
                 subject = session;
+                access = _issuer.IssueAccessToken(subject);
                 sessionToken = credential;
                 refreshToken = _issuer.IssueRefreshToken(subject).Token;
                 effectiveScope = scope ?? AccountAuthorizationRequest.DefaultScope;
@@ -124,9 +139,23 @@ public sealed class AccountTokenService
             return AccountTokenResult.Rejected();
         }
 
-        var access = _issuer.IssueAccessToken(subject);
         return AccountTokenResult.Success(
             new AccountTokenSet(subject, access, _issuer.IssueIdToken(subject, access.Token), refreshToken, sessionToken, effectiveScope));
+    }
+
+    // Оставшийся срок действия заранее выданного токена доступа или null, если он истёк.
+    private long? Remaining(string accessToken)
+    {
+        try
+        {
+            var expiresAt = JsonWebToken.Parse(accessToken).Payload.GetProperty("exp").GetInt64();
+            var seconds = expiresAt - _clock.GetUtcNow().ToUnixTimeSeconds();
+            return seconds > 0 ? seconds : null;
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

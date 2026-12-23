@@ -61,7 +61,7 @@ internal static class AccountSingleSignOn
 
         // Заголовок задаётся строкой без разбора адреса: адрес возврата собирает AccountCallback.
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.Location] = AccountCallback.Location(result.Code!, result.CodeValue!);
+        context.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.Location] = AccountCallback.Location(result.Code!, result.CodeValue!, result.IdToken);
         return Results.StatusCode(StatusCodes.Status302Found);
     }
 

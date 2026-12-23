@@ -20,6 +20,8 @@ public sealed class AccountsSingleSignOnWebTests
 
     private const string State = "sso-state-0123456789";
 
+    private const string Nonce = "sso-nonce-fedcba98";
+
     [Theory]
     [InlineData("form")]
     [InlineData("query")]
@@ -49,6 +51,39 @@ public sealed class AccountsSingleSignOnWebTests
         Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
         var issued = ConsoleJwt.Payload((await ConsoleTestRequests.ReadJsonAsync(exchanged)).GetProperty("access_token").GetString()!);
         Assert.Equal(LicenseClientId, issued.GetProperty("aud").GetString());
+    }
+
+    // Так консоль спрашивает единый вход для магазина: код и идентификатор, с nonce и prompt.
+    [Fact]
+    public async Task Authorize_HybridResponse_RedirectsWithCodeIdTokenAndState()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync();
+        using var browser = app.CreateBrowserClient();
+        using var client = app.CreateClient();
+        await ConsoleTestFlow.RegisterRunXAccountAsync(app, "RunXPlayer");
+        var accessToken = await AccessTokenAsync(browser, client);
+        var request = ConsoleTestRequests.Form(HttpMethod.Post, "/connect/1.0.0/authorize", ConsoleServicesTestApp.AccountsHost,
+            ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect), ("response_type", "code id_token"),
+            ("scope", "openid user"), ("state", State), ("nonce", Nonce), ("prompt", "none"));
+        request.WithHeader("Authorization", "Bearer " + accessToken);
+
+        using var response = await client.SendAsync(request);
+
+        var location = ConsoleTestFlow.ParseRedirect(await ConsoleTestFlow.ReadRedirectAsync(response));
+        Assert.Matches("^[A-Za-z0-9_-]{43}$", location.Query["code"]);
+        Assert.Equal(State, location.Query["state"]);
+        var identifier = ConsoleJwt.Payload(location.Query["id_token"]!);
+        Assert.Equal(LicenseClientId, identifier.GetProperty("aud").GetString());
+        Assert.Equal(Nonce, identifier.GetProperty("nonce").GetString());
+
+        // Обмен кода возвращает токен доступа, к которому привязан идентификатор из адреса возврата.
+        using var exchanged = await client.SendAsync(ConsoleTestRequests.Form(
+            HttpMethod.Post, "/connect/1.0.0/api/token", ConsoleServicesTestApp.AccountsHost,
+            ("grant_type", "authorization_code"), ("code", location.Query["code"]), ("client_id", LicenseClientId), ("redirect_uri", LicenseRedirect)));
+        var tokens = await ConsoleTestRequests.ReadJsonAsync(exchanged);
+        Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
+        Assert.Equal(identifier.GetProperty("at_hash").GetString(),
+            ConsoleJwt.Payload(tokens.GetProperty("id_token").GetString()!).GetProperty("at_hash").GetString());
     }
 
     [Fact]

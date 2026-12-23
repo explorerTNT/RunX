@@ -15,6 +15,12 @@ public sealed record AccountAuthorizationRequest
     /// <summary>Поддерживаемый тип ответа для приложений: код токена сессии. Обрабатывается так же, как код авторизации.</summary>
     public const string SessionTokenCodeResponseType = "session_token_code";
 
+    /// <summary>
+    /// Гибридный тип ответа единого входа (так консоль спрашивает для магазина и лицензий):
+    /// вместе с кодом в адресе возврата выдаётся идентификатор аккаунта.
+    /// </summary>
+    public const string CodeIdTokenResponseType = "code id_token";
+
     /// <summary>Единственная допустимая схема адреса возврата.</summary>
     public const string RedirectScheme = "nintendo://";
 
@@ -89,6 +95,9 @@ public sealed record AccountAuthorizationRequest
     /// <summary>Все параметры запроса: возвращаются консоли скрытыми полями формы.</summary>
     public IReadOnlyDictionary<string, string> Parameters { get; }
 
+    /// <summary>true, если вместе с кодом выдаётся идентификатор аккаунта (гибридный тип ответа).</summary>
+    public bool ReturnsIdToken => ResponseType == CodeIdTokenResponseType;
+
     /// <summary>true, если имя занято полем формы входа и не может быть параметром запроса авторизации.</summary>
     public static bool IsFormField(string name) => ReservedNames.Contains(name);
 
@@ -143,10 +152,12 @@ public sealed record AccountAuthorizationRequest
             throw new FormatException("Недопустимый адрес возврата.");
         }
 
-        // Без типа ответа запрашивается код авторизации; иной тип, кроме кода токена сессии, не поддерживается.
+        // Без типа ответа запрашивается код авторизации. Странице входа доступны код и код токена
+        // сессии; единому входу ещё и гибридный ответ «код и идентификатор».
         var responseType = values.GetValueOrDefault("response_type") is { Length: > 0 } requested ? requested : CodeResponseType;
-        if ((requireResponseType && !values.ContainsKey("response_type"))
-            || responseType is not (CodeResponseType or SessionTokenCodeResponseType))
+        var supported = responseType is CodeResponseType or SessionTokenCodeResponseType
+            || (!requireResponseType && responseType == CodeIdTokenResponseType);
+        if ((requireResponseType && !values.ContainsKey("response_type")) || !supported)
         {
             throw new FormatException("Неподдерживаемый тип ответа.");
         }

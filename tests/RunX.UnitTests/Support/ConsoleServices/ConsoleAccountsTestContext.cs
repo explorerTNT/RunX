@@ -43,9 +43,9 @@ internal sealed class ConsoleAccountsTestContext : IDisposable
         TokenIssuer = new AccountTokenIssuer(Writer, Keys, Random, Digest, Clock);
         LinkCodeStore = new InMemoryLinkCodeStore(Clock);
         LinkCodes = new AccountLinkCodeService(LinkCodeStore, Random, Digest, Directory, Clock);
-        TokenService = new AccountTokenService(CodeStore, TokenIssuer, Reader, Directory, Digest, LinkCodes);
+        TokenService = new AccountTokenService(CodeStore, TokenIssuer, Reader, Directory, Digest, LinkCodes, Clock);
         Authorizations = new AccountAuthorizationService(
-            identity.Services.SignIn, identity.Services.Registration, CodeStore, Directory, Random, Digest, Clock);
+            identity.Services.SignIn, identity.Services.Registration, CodeStore, Directory, TokenIssuer, Random, Digest, Clock);
         Aauth = new AauthTokenService(Writer, Random, Clock);
     }
 

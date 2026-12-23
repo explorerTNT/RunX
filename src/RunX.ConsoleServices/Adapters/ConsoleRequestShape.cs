@@ -28,7 +28,7 @@ public static class ConsoleRequestShape
     /// <summary>Параметры, значения которых записываются: они описывают поток, а не пользователя.</summary>
     public static readonly HashSet<string> PublicValues = new(StringComparer.Ordinal)
     {
-        "client_id", "redirect_uri", "response_type", "scope", "theme", "grant_type", "idp",
+        "client_id", "redirect_uri", "response_type", "scope", "theme", "grant_type", "idp", "prompt", "response_mode",
         "code_challenge_method", "session_token_code_challenge_method",
     };
 

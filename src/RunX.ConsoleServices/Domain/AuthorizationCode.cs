@@ -22,6 +22,7 @@ public sealed record AuthorizationCode
     /// <param name="createdAt">Время выдачи в UTC.</param>
     /// <param name="expiresAt">Срок действия в UTC.</param>
     /// <param name="sessionToken">Токен сессии, выданный для кода заранее, или null.</param>
+    /// <param name="accessToken">Токен доступа, выданный для кода заранее (гибридный ответ), или null.</param>
     public AuthorizationCode(
         string codeHash,
         AccountTokenSubject subject,
@@ -31,7 +32,8 @@ public sealed record AuthorizationCode
         string sessionState,
         DateTimeOffset createdAt,
         DateTimeOffset expiresAt,
-        string? sessionToken)
+        string? sessionToken,
+        string? accessToken = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(codeHash);
         ArgumentNullException.ThrowIfNull(subject);
@@ -49,6 +51,7 @@ public sealed record AuthorizationCode
         CreatedAt = createdAt;
         ExpiresAt = expiresAt;
         SessionToken = sessionToken;
+        AccessToken = accessToken;
     }
 
     /// <summary>Хеш значения кода: по нему код ищется в хранилище.</summary>
@@ -78,12 +81,25 @@ public sealed record AuthorizationCode
     /// <summary>Токен сессии, выданный для кода заранее, или null.</summary>
     public string? SessionToken { get; }
 
+    /// <summary>
+    /// Токен доступа, выданный для кода заранее, или null. В гибридном ответе единого входа
+    /// идентификатор аккаунта связан с ним полем <c>at_hash</c>, поэтому обмен кода возвращает тот же токен.
+    /// </summary>
+    public string? AccessToken { get; }
+
     /// <summary>Срок действия истёк к моменту <paramref name="now"/>.</summary>
     public bool IsExpiredAt(DateTimeOffset now) => now >= ExpiresAt;
 
     /// <summary>Возвращает код с заранее выданным токеном сессии.</summary>
     public AuthorizationCode WithSessionToken(string sessionToken) =>
-        new(CodeHash, Subject, State, RedirectUri, Scope, SessionState, CreatedAt, ExpiresAt, sessionToken);
+        new(CodeHash, Subject, State, RedirectUri, Scope, SessionState, CreatedAt, ExpiresAt, sessionToken, AccessToken);
+
+    /// <summary>Возвращает код с заранее выданным токеном доступа.</summary>
+    public AuthorizationCode WithAccessToken(string accessToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(accessToken);
+        return new AuthorizationCode(CodeHash, Subject, State, RedirectUri, Scope, SessionState, CreatedAt, ExpiresAt, SessionToken, accessToken);
+    }
 
     /// <summary>Не выводит значение кода и токен сессии.</summary>
     public override string ToString() => $"AuthorizationCode {{ ExpiresAt = {ExpiresAt:O} }}";

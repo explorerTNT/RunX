@@ -151,6 +151,46 @@ public sealed class ConsoleServicesAuthorizationTests
     }
 
     [Fact]
+    public async Task Authorize_HybridResponse_IssuesIdTokenBoundToAccessTokenOfExchange()
+    {
+        using var context = ConsoleAccountsTestContext.Create();
+        var account = await context.RegisterAsync();
+        var request = AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "e56201e414c97a10"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://shop.nx.sys"),
+            // Так консоль спрашивает для магазина: код и идентификатор, без страницы входа.
+            new KeyValuePair<string, string?>("response_type", "code id_token"),
+            new KeyValuePair<string, string?>("scope", "nxeshop"),
+            new KeyValuePair<string, string?>("state", "st-8"),
+            new KeyValuePair<string, string?>("nonce", "n-8"),
+            new KeyValuePair<string, string?>("prompt", "none"),
+        ]);
+        Assert.True(request.ReturnsIdToken);
+
+        var result = await context.Authorizations.AuthorizeAsync(context.SubjectOf(account), request, CancellationToken.None);
+
+        Assert.True(result.Granted, result.Error);
+        var identifier = ConsoleAccountsTestContext.Payload(result.IdToken!);
+        Assert.Equal("e56201e414c97a10", identifier.GetProperty("aud").GetString());
+        Assert.Equal("n-8", identifier.GetProperty("nonce").GetString());
+        var stored = await context.CodeStore.FindAsync(HashOf(context, result.CodeValue!), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.NotNull(stored.AccessToken);
+
+        // Обмен кода возвращает тот же токен доступа: идентификатор обмена привязан к тому же хешу.
+        var exchanged = await context.TokenService.ExchangeAsync(
+            AccountTokenGrant.AuthorizationCode, result.CodeValue!, "nintendo://shop.nx.sys", null, CancellationToken.None);
+        Assert.Equal(AccountTokenStatus.Ok, exchanged.Status);
+        var tokens = exchanged.Tokens!;
+        Assert.Equal(stored.AccessToken, tokens.AccessToken.Token);
+        Assert.Equal(
+            identifier.GetProperty("at_hash").GetString(),
+            ConsoleAccountsTestContext.Payload(tokens.IdToken.Token).GetProperty("at_hash").GetString());
+        Assert.True(tokens.AccessToken.ExpiresIn is > 0 and <= AccountTokenIssuer.AccessTokenLifetimeSeconds);
+    }
+
+    [Fact]
     public void SingleSignOnRequest_AllowsMissingResponseTypeAndOnlyConsoleRedirect()
     {
         var minimal = AccountAuthorizationRequest.ParseSingleSignOn(
@@ -174,7 +214,20 @@ public sealed class ConsoleServicesAuthorizationTests
         Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
         [
             new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://shop.nx.sys"),
+            new KeyValuePair<string, string?>("response_type", "id_token"),
+        ]));
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
             new KeyValuePair<string, string?>("redirect_uri", "https://evil.example/"),
+        ]));
+        // Странице входа гибридный ответ не положен.
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.Parse(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://account.nx.sys"),
+            new KeyValuePair<string, string?>("response_type", "code id_token"),
         ]));
         Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
         [
