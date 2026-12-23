@@ -2,9 +2,10 @@ namespace RunX.ConsoleServices.Domain;
 
 /// <summary>
 /// Запрос авторизации сервера аккаунтов: параметры, с которыми консоль открывает
-/// страницу входа. Адрес возврата допускается только схемой <c>nintendo://</c>: иначе
-/// страницей можно было бы воспользоваться для перехода на сторонний адрес. Остальные
-/// параметры возвращаются консоли скрытыми полями формы без изменений.
+/// страницу входа или запрашивает код по токену доступа (единый вход). Адрес возврата
+/// допускается только схемой <c>nintendo://</c>: иначе страницей можно было бы
+/// воспользоваться для перехода на сторонний адрес. Остальные параметры возвращаются
+/// консоли скрытыми полями формы без изменений.
 /// </summary>
 public sealed record AccountAuthorizationRequest
 {
@@ -92,11 +93,25 @@ public sealed record AccountAuthorizationRequest
     public static bool IsFormField(string name) => ReservedNames.Contains(name);
 
     /// <summary>
-    /// Проверяет параметры запроса и создаёт запрос авторизации. Значения параметров
-    /// в сообщение об ошибке не попадают.
+    /// Проверяет параметры запроса страницы входа и создаёт запрос авторизации. Значения
+    /// параметров в сообщение об ошибке не попадают.
     /// </summary>
     /// <exception cref="FormatException">Какой-то параметр отсутствует или недопустим.</exception>
-    public static AccountAuthorizationRequest Parse(IEnumerable<KeyValuePair<string, string?>> parameters)
+    public static AccountAuthorizationRequest Parse(IEnumerable<KeyValuePair<string, string?>> parameters) =>
+        ParseCore(parameters, requireResponseType: true);
+
+    /// <summary>
+    /// Проверяет параметры запроса по токену доступа (единый вход) и создаёт запрос
+    /// авторизации. От <see cref="Parse"/> отличается только тем, что тип ответа может
+    /// отсутствовать: тогда запрашивается код авторизации. Присланный иной тип отклоняется.
+    /// </summary>
+    /// <exception cref="FormatException">Какой-то параметр отсутствует или недопустим.</exception>
+    public static AccountAuthorizationRequest ParseSingleSignOn(IEnumerable<KeyValuePair<string, string?>> parameters) =>
+        ParseCore(parameters, requireResponseType: false);
+
+    private static AccountAuthorizationRequest ParseCore(
+        IEnumerable<KeyValuePair<string, string?>> parameters,
+        bool requireResponseType)
     {
         ArgumentNullException.ThrowIfNull(parameters);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -128,8 +143,10 @@ public sealed record AccountAuthorizationRequest
             throw new FormatException("Недопустимый адрес возврата.");
         }
 
-        var responseType = Value(values, "response_type");
-        if (responseType is not (CodeResponseType or SessionTokenCodeResponseType))
+        // Без типа ответа запрашивается код авторизации; иной тип, кроме кода токена сессии, не поддерживается.
+        var responseType = values.GetValueOrDefault("response_type") is { Length: > 0 } requested ? requested : CodeResponseType;
+        if ((requireResponseType && !values.ContainsKey("response_type"))
+            || responseType is not (CodeResponseType or SessionTokenCodeResponseType))
         {
             throw new FormatException("Неподдерживаемый тип ответа.");
         }

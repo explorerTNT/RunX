@@ -143,7 +143,7 @@ public sealed class ConsoleServicesModuleTests
     }
 
     [Fact]
-    public async Task Requests_AreLoggedAtDebugWithMethodPathAndStatusOnly()
+    public async Task Requests_AreLoggedAtDebugWithMethodHostPathStatusAndShapeOnly()
     {
         var logs = new CapturingLoggerProvider();
         await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { Logs = logs });
@@ -155,7 +155,7 @@ public sealed class ConsoleServicesModuleTests
         await SendMarkedRequestsAsync(client, marker, pathMarker);
         await app.StopAsync();
 
-        // Журнал запросов: уровень Debug, только метод, путь с именами параметров и код ответа.
+        // Журнал запросов: уровень Debug, метод, имя сервера, путь с именами параметров и код ответа.
         var requests = logs.Records
             .Where(record => record.Category == ConsoleEndpointFilter.Category)
             .Select(record => (record.Level, record.Message))
@@ -163,28 +163,34 @@ public sealed class ConsoleServicesModuleTests
         Assert.All(requests, record => Assert.Equal(LogLevel.Debug, record.Level));
         Assert.Equal(
             [
-                "HTTP POST /v8/challenge: 200",
-                "HTTP POST /v8/device_auth_tokens: 400",
-                "HTTP POST /v8/device_auth_tokens: 400",
-                "HTTP POST /v8/device_auth_tokens: 400",
-                "HTTP POST /v5/application_auth_token: 200",
-                "HTTP POST /v5/application_auth_token: 400",
-                "HTTP POST /v2/elicenses/exercise: 200",
-                "HTTP POST /v2/elicenses/unknown_route: 200",
-                "HTTP GET /v1/time: 200",
-                "HTTP POST /1.0.0/application/token: 200",
-                "HTTP POST /1.0.0/devices/snapshot: 200",
-                "HTTP POST /1.0.0/login: 400",
-                "HTTP POST /1.0.0/federation: 400",
-                "HTTP PATCH /1.0.0/users/{id}: 404",
-                "HTTP GET /2.0.0/users/{id}/friends: 200",
-                "HTTP PUT /1.0.0/push_channels/{user}/{device}: 200",
-                "HTTP GET /1/{image}: 200",
-                "HTTP POST /connect/1.0.0/authorize: 400",
-                "HTTP POST /connect/1.0.0/api/token: 400",
-                "HTTP GET /2.0.0/users/me: 401",
+                "HTTP POST " + ConsoleServicesTestApp.DauthHost + " /v8/challenge: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.DauthHost + " /v8/device_auth_tokens: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.DauthHost + " /v8/device_auth_tokens: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.DauthHost + " /v8/device_auth_tokens: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.AauthHost + " /v5/application_auth_token: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.AauthHost + " /v5/application_auth_token: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.DragonsHost + " /v2/elicenses/exercise: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.DragonsHost + " /v2/elicenses/unknown_route: 200;",
+                "HTTP GET " + ConsoleServicesTestApp.AauthHost + " /v1/time: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.BaasHost + " /1.0.0/application/token: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.BaasHost + " /1.0.0/devices/snapshot: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.BaasHost + " /1.0.0/login: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.BaasHost + " /1.0.0/federation: 400;",
+                "HTTP PATCH " + ConsoleServicesTestApp.BaasHost + " /1.0.0/users/{id}: 404;",
+                "HTTP GET " + ConsoleServicesTestApp.BaasHost + " /2.0.0/users/{id}/friends: 200;",
+                "HTTP PUT " + ConsoleServicesTestApp.BaasHost + " /1.0.0/push_channels/{user}/{device}: 200;",
+                "HTTP GET " + ConsoleServicesTestApp.CdnImageHost + " /1/{image}: 200;",
+                "HTTP POST " + ConsoleServicesTestApp.AccountsHost + " /connect/1.0.0/authorize: 400;",
+                "HTTP POST " + ConsoleServicesTestApp.AccountsHost + " /connect/1.0.0/api/token: 400;",
+                "HTTP GET " + ConsoleServicesTestApp.ApiAccountsHost + " /2.0.0/users/me: 401;",
             ],
-            requests.Select(record => record.Message));
+            requests.Select(record => record.Message[..(record.Message.IndexOf("; ", StringComparison.Ordinal) + 1)]));
+
+        // После кода ответа идёт структура запроса: имена полей и их типы.
+        Assert.EndsWith("; JSON {key_generation: число, mac: строка(20)}", requests[0].Message, StringComparison.Ordinal);
+        Assert.Contains(requests, record => record.Message.EndsWith(
+            "; форма: application_id, application_version, cert, device_auth_token", StringComparison.Ordinal));
+        Assert.Contains(requests, record => record.Message.EndsWith("; параметров нет; тела нет", StringComparison.Ordinal));
 
         // Ни одна категория хоста не получает тела и заголовки запросов: ни в сообщениях, ни в исключениях.
         Assert.DoesNotContain(logs.Records, record => record.Message.Contains(marker, StringComparison.Ordinal));

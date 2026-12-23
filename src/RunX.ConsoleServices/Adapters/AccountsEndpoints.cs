@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Primitives;
-using Microsoft.Net.Http.Headers;
 using RunX.Admin;
 using RunX.ConsoleServices.Domain;
 
@@ -11,23 +10,18 @@ namespace RunX.ConsoleServices.Adapters;
 
 /// <summary>
 /// Маршруты сервера аккаунтов (Accounts) на имени <c>accounts.nintendo.com</c>: страница
-/// входа RunX, обмен кода и токенов на токены и набор ключей издателя. Путь
-/// <c>/1.0.0/certificates</c> привязан к имени сервера: у BaaS тот же путь с другим
-/// идентификатором ключа. Пароли и токены из запроса в журнал не пишутся.
+/// входа RunX, единый вход по токену доступа и набор ключей издателя. Обмен кода и
+/// токенов лежит в <see cref="AccountsTokenEndpoints"/>. Путь <c>/1.0.0/certificates</c>
+/// привязан к имени сервера: у BaaS тот же путь с другим идентификатором ключа.
+/// Пароли и токены из запроса в журнал не пишутся.
 /// </summary>
 internal static class AccountsEndpoints
 {
     /// <summary>Имя сервера аккаунтов.</summary>
     public const string Host = "accounts.nintendo.com";
 
-    /// <summary>Путь страницы входа.</summary>
+    /// <summary>Путь страницы входа и единого входа.</summary>
     public const string AuthorizePath = "/connect/1.0.0/authorize";
-
-    /// <summary>Путь обмена кода на токен сессии.</summary>
-    public const string SessionTokenPath = "/connect/1.0.0/api/session_token";
-
-    /// <summary>Путь обмена на токены.</summary>
-    public const string TokenPath = "/connect/1.0.0/api/token";
 
     /// <summary>Путь набора ключей издателя Accounts.</summary>
     public const string CertificatesPath = "/1.0.0/certificates";
@@ -54,6 +48,7 @@ internal static class AccountsEndpoints
     /// <summary>
     /// Добавляет маршруты Accounts. <paramref name="forms"/> принимает отправку формы:
     /// она защищена от подделки межсайтовых запросов и ограничена политикой скорости панели.
+    /// Тот же путь принимает единый вход по токену доступа: к нему защита формы не относится.
     /// </summary>
     public static void Map(RouteGroupBuilder group, RouteGroupBuilder forms)
     {
@@ -62,8 +57,7 @@ internal static class AccountsEndpoints
 
         group.MapGet(AuthorizePath, AuthorizePageAsync);
         group.MapGet(SearchAliasPath, AuthorizePageAsync);
-        group.MapPost(SessionTokenPath, SessionTokenAsync);
-        group.MapPost(TokenPath, TokenAsync);
+        AccountsTokenEndpoints.Map(group);
         group.MapGet(CertificatesPath, CertificatesAsync).RequireHost(Host);
         forms.MapPost(AuthorizePath, AuthorizeSubmitAsync)
             .AddEndpointFilter<ConsoleAntiforgeryFilter>()
@@ -104,13 +98,22 @@ internal static class AccountsEndpoints
     private static async Task<IResult> AuthorizeSubmitAsync(
         HttpContext context,
         AccountAuthorizationService authorizations,
+        AccountTokenReader tokens,
         IAntiforgery antiforgery,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(authorizations);
-        ArgumentNullException.ThrowIfNull(antiforgery);
+        ArgumentNullException.ThrowIfNull(tokens);
 
+        // Запрос с токеном доступа в заголовке это не отправка формы, а единый вход:
+        // системный апплет консоли получает код авторизации без страницы входа.
+        if (ConsoleBearer.Read(context.Request) is { } accessToken)
+        {
+            return await AccountSingleSignOn.RespondAsync(context, accessToken, authorizations, tokens, cancellationToken);
+        }
+
+        ArgumentNullException.ThrowIfNull(antiforgery);
         IFormCollection form;
         try
         {
@@ -127,8 +130,9 @@ internal static class AccountsEndpoints
             return PageError();
         }
 
-        var tokens = antiforgery.GetAndStoreTokens(context);
-        var model = WithFormAction(context, AuthorizePageModel.ForRequest(tokens.FormFieldName, tokens.RequestToken!, parameters));
+        var antiforgeryTokens = antiforgery.GetAndStoreTokens(context);
+        var model = WithFormAction(
+            context, AuthorizePageModel.ForRequest(antiforgeryTokens.FormFieldName, antiforgeryTokens.RequestToken!, parameters));
 
         var intent = Optional(form, AuthorizePage.IntentField) ?? string.Empty;
         var nickname = Optional(form, "nickname");
@@ -148,115 +152,18 @@ internal static class AccountsEndpoints
             : Page(AuthorizePage.Render(model.WithError(intent, result.Error, nickname)));
     }
 
-    private static async Task<IResult> SessionTokenAsync(HttpContext context, AccountTokenService tokens, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(tokens);
-
-        var form = await ReadFormAsync(context, cancellationToken);
-        if (form is null)
-        {
-            return OAuth(AccountOAuthError.Request());
-        }
-
-        // Обмен в форме session_token_code (приложение NSO); консоль им не пользуется, она
-        // обменивает код сразу в /api/token. Код авторизации страницы входа и код привязки
-        // консоли принимаются под именем session_token_code и под именем code; идентификатор
-        // клиента из запроса становится аудиторией токенов кода привязки.
-        var code = Optional(form, "session_token_code") ?? Optional(form, "code");
-        var sessionToken = code is null ? null : await tokens.ExchangeSessionTokenAsync(code, Optional(form, "client_id"), cancellationToken);
-        return sessionToken is null
-            ? OAuth(AccountOAuthError.Grant())
-            : ConsoleResponses.Json(new Dictionary<string, object> { ["code"] = code!, ["session_token"] = sessionToken });
-    }
-
-    private static async Task<IResult> TokenAsync(HttpContext context, AccountTokenService tokens, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(tokens);
-
-        var form = await ReadFormAsync(context, cancellationToken);
-        var grantType = form is null ? null : Optional(form, "grant_type");
-        if (grantType is null)
-        {
-            return OAuth(AccountOAuthError.Request());
-        }
-
-        AccountTokenGrant grant;
-        try
-        {
-            grant = AccountGrantTypes.Parse(grantType);
-        }
-        catch (FormatException)
-        {
-            return OAuth(AccountOAuthError.UnsupportedGrant());
-        }
-
-        var credential = Credential(form!, grant);
-        if (credential is null)
-        {
-            return OAuth(AccountOAuthError.Request());
-        }
-
-        var result = await tokens.ExchangeAsync(
-            grant,
-            credential,
-            Optional(form!, "redirect_uri"),
-            Optional(form!, "scope"),
-            cancellationToken);
-        var set = result.Tokens;
-        return set is null
-            ? OAuth(AccountOAuthError.Grant())
-            : ConsoleResponses.Json(new Dictionary<string, object>
-            {
-                ["access_token"] = set.AccessToken.Token,
-                ["token_type"] = "Bearer",
-                ["expires_in"] = set.AccessToken.ExpiresIn,
-                ["id_token"] = set.IdToken.Token,
-                ["refresh_token"] = set.RefreshToken,
-                ["session_token"] = set.SessionToken,
-                // Права возвращаются списком строк, как у настоящего сервера аккаунтов.
-                ["scope"] = ScopeList(set.Scope),
-            });
-    }
-
-    private static string[] ScopeList(string scope) => scope.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-    private static string? Credential(IFormCollection form, AccountTokenGrant grant) =>
-        grant switch
-        {
-            AccountTokenGrant.AuthorizationCode => Optional(form, "code"),
-            AccountTokenGrant.RefreshToken => Optional(form, "refresh_token"),
-            _ => Optional(form, "session_token"),
-        };
-
     private static IResult Redirect(HttpContext context, AuthorizationCode code, string codeValue)
     {
         ArgumentNullException.ThrowIfNull(context);
         // Заголовок задаётся строкой без разбора адреса: адрес возврата собирает AccountCallback.
-        context.Response.Headers[HeaderNames.Location] = AccountCallback.Location(code, codeValue);
+        context.Response.Headers[Microsoft.Net.Http.Headers.HeaderNames.Location] = AccountCallback.Location(code, codeValue);
         return Results.StatusCode(StatusCodes.Status302Found);
     }
-
-    private static IResult OAuth(AccountOAuthError error) => ConsoleResponses.Json(error, StatusCodes.Status400BadRequest);
 
     private static IResult Page(string html) => Results.Text(html, AuthorizePage.ContentType);
 
     private static IResult PageError() => Results.Text(
         AuthorizePage.RenderError(InvalidRequestMessage), AuthorizePage.ContentType, statusCode: StatusCodes.Status400BadRequest);
-
-    // Не форма или слишком длинное поле: запрос не соответствует схеме.
-    private static async Task<IFormCollection?> ReadFormAsync(HttpContext context, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await Body.ReadFormAsync(context, cancellationToken);
-        }
-        catch (ConsoleRequestException)
-        {
-            return null;
-        }
-    }
 
     private static string? Optional(IFormCollection form, string name)
     {

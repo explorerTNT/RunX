@@ -2,14 +2,16 @@ using System.Buffers.Text;
 using System.Text;
 using RunX.ConsoleServices.Ports;
 using RunX.Identity.Domain;
+using RunX.Identity.Ports;
 
 namespace RunX.ConsoleServices.Domain;
 
 /// <summary>
-/// Вход и регистрация аккаунта RunX на странице входа консоли. Пароль проверяет Identity,
-/// сюда пароль не возвращается и в журнал не пишется. После успеха выдаётся одноразовый
-/// код авторизации, привязанный к запросу авторизации консоли. Неверный ник и неверный
-/// пароль дают одно сообщение: страница не раскрывает, существует ли ник.
+/// Вход и регистрация аккаунта RunX на странице входа консоли и единый вход по токену
+/// доступа. Пароль проверяет Identity, сюда пароль не возвращается и в журнал не пишется.
+/// После успеха выдаётся одноразовый код авторизации, привязанный к запросу авторизации
+/// консоли. Неверный ник и неверный пароль дают одно сообщение: страница не раскрывает,
+/// существует ли ник.
 /// </summary>
 public sealed class AccountAuthorizationService
 {
@@ -30,15 +32,17 @@ public sealed class AccountAuthorizationService
     private readonly SignInService _signIn;
     private readonly RegistrationService _registration;
     private readonly IAuthorizationCodeStore _codes;
+    private readonly IAccountDirectory _accounts;
     private readonly IConsoleRandom _random;
     private readonly IConsoleDigest _digest;
     private readonly TimeProvider _clock;
 
-    /// <summary>Создаёт сценарий входа на странице консоли.</summary>
+    /// <summary>Создаёт сценарий входа на странице консоли и единого входа по токену.</summary>
     public AccountAuthorizationService(
         SignInService signIn,
         RegistrationService registration,
         IAuthorizationCodeStore codes,
+        IAccountDirectory accounts,
         IConsoleRandom random,
         IConsoleDigest digest,
         TimeProvider clock)
@@ -46,12 +50,14 @@ public sealed class AccountAuthorizationService
         ArgumentNullException.ThrowIfNull(signIn);
         ArgumentNullException.ThrowIfNull(registration);
         ArgumentNullException.ThrowIfNull(codes);
+        ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(digest);
         ArgumentNullException.ThrowIfNull(clock);
         _signIn = signIn;
         _registration = registration;
         _codes = codes;
+        _accounts = accounts;
         _random = random;
         _digest = digest;
         _clock = clock;
@@ -84,6 +90,28 @@ public sealed class AccountAuthorizationService
         return access.Granted
             ? await IssueAsync(request, access.AccountId!.Value, cancellationToken)
             : AccountAuthorizationResult.Failure(access.Error!);
+    }
+
+    /// <summary>
+    /// Выдаёт код авторизации по токену доступа (единый вход): системный апплет консоли
+    /// получает код для своего клиента без страницы входа. Отключённый и удалённый аккаунт
+    /// кода не получает.
+    /// </summary>
+    /// <param name="token">Субъект проверенного токена доступа.</param>
+    /// <param name="request">Запрос авторизации апплета: клиент, адрес возврата, состояние.</param>
+    public async Task<AccountAuthorizationResult> AuthorizeAsync(
+        AccountTokenSubject token,
+        AccountAuthorizationRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(request);
+        if (await _accounts.FindActiveAsync(token.AccountId, cancellationToken) is null)
+        {
+            return AccountAuthorizationResult.Failure(UnavailableAccountMessage);
+        }
+
+        return await IssueAsync(request, token.AccountId, cancellationToken);
     }
 
     /// <summary>

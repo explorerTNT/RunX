@@ -10,6 +10,12 @@ namespace RunX.ConsoleServices.Adapters;
 /// обрабатывается. В .NET 10 у минимальных API нет метаданных antiforgery, поэтому
 /// проверка выполняется фильтром.
 /// </summary>
+/// <remarks>
+/// Запрос с токеном доступа в заголовке <c>Authorization</c> это не отправка формы из
+/// браузера, а обращение консоли по токену (единый вход): у него нет маркера формы, и
+/// защита к нему не относится. Форму такой запрос всё равно не отправляет: обработчик
+/// видит токен и не читает поля ник и пароль.
+/// </remarks>
 public sealed class ConsoleAntiforgeryFilter(IAntiforgery antiforgery) : IEndpointFilter
 {
     private const string RejectedMessage =
@@ -21,6 +27,11 @@ public sealed class ConsoleAntiforgeryFilter(IAntiforgery antiforgery) : IEndpoi
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(antiforgery);
+
+        if (ConsoleBearer.Read(context.HttpContext.Request) is not null)
+        {
+            return await next(context);
+        }
 
         try
         {

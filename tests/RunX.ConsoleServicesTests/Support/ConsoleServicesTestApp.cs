@@ -54,6 +54,21 @@ internal sealed class ConsoleServicesTestApp : IAsyncDisposable
     /// <summary>Имя API сервера аккаунтов.</summary>
     public const string ApiAccountsHost = "api.accounts.nintendo.com";
 
+    /// <summary>Имя сервера проверки членства.</summary>
+    public const string MembershipHost = "capi.lp1.op2.nintendo.net";
+
+    /// <summary>Имя сервера виртуальных игровых карт.</summary>
+    public const string VermillionHost = "gw.hac.lp1.vermillion.srv.nintendo.net";
+
+    /// <summary>Имя сервера тем новостей.</summary>
+    public const string NewsHost = "bcat-topics-lp1.cdn.nintendo.net";
+
+    /// <summary>Имя веб-приложения Nintendo Switch Online.</summary>
+    public const string NsoHost = "lp1.nso.nintendo.net";
+
+    /// <summary>Имя сервера канала уведомлений магазина.</summary>
+    public const string SavannaHost = "hac.lp1.savanna.srv.nintendo.net";
+
     /// <summary>Поле формы с маркером защиты от подделки запроса.</summary>
     public const string AntiforgeryField = "__RequestVerificationToken";
 
@@ -123,6 +138,11 @@ internal sealed class ConsoleServicesTestApp : IAsyncDisposable
         {
             values["ConsoleServices:BrowserBridgeOrigin"] = bridgeOrigin;
             values["ConsoleServices:BrowserBridgePageOrigins:0"] = ConsoleLoginBridgeTests.PageOrigin;
+        }
+
+        if (settings.MembershipActive)
+        {
+            values["ConsoleServices:MembershipActive"] = "true";
         }
 
         configuration.AddInMemoryCollection(values);

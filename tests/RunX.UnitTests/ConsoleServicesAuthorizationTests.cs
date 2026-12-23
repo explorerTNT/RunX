@@ -4,9 +4,10 @@ using RunX.UnitTests.Support.ConsoleServices;
 namespace RunX.UnitTests;
 
 /// <summary>
-/// Вход и регистрация аккаунта RunX на странице входа консоли: верные реквизиты дают код,
-/// привязанный к состоянию и адресу возврата; неверный пароль и неизвестный ник дают одно
-/// сообщение; ошибки регистрации и пароли, которые не совпадают, описаны словами.
+/// Вход и регистрация аккаунта RunX на странице входа консоли и единый вход по токену
+/// доступа: верные реквизиты дают код, привязанный к состоянию и адресу возврата; неверный
+/// пароль и неизвестный ник дают одно сообщение; ошибки регистрации и пароли, которые
+/// не совпадают, описаны словами; код единого входа привязан к клиенту аппарата.
 /// </summary>
 public sealed class ConsoleServicesAuthorizationTests
 {
@@ -102,6 +103,96 @@ public sealed class ConsoleServicesAuthorizationTests
         Assert.Contains("Пароль не подходит", weak.Error, StringComparison.Ordinal);
         Assert.Contains("Ник не подходит", invalidNickname.Error, StringComparison.Ordinal);
         Assert.Equal(0, context.CodeStore.Count);
+    }
+
+    [Fact]
+    public async Task Authorize_ByAccessToken_IssuesCodeForRequestedClient()
+    {
+        using var context = ConsoleAccountsTestContext.Create();
+        var account = await context.RegisterAsync();
+        var request = AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "48d6d1f020427ad7"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://e-license.nx.sys"),
+            new KeyValuePair<string, string?>("state", "st-7"),
+            new KeyValuePair<string, string?>("code_challenge", "challenge-value-0000000000000000"),
+        ]);
+
+        var result = await context.Authorizations.AuthorizeAsync(context.SubjectOf(account), request, CancellationToken.None);
+
+        Assert.True(result.Granted, result.Error);
+        var stored = await context.CodeStore.FindAsync(HashOf(context, result.CodeValue!), CancellationToken.None);
+        Assert.NotNull(stored);
+        // Код выдан для клиента из запроса аппарата, а не для клиента, чей токен предъявлен.
+        Assert.Equal(account.Id, stored.Subject.AccountId);
+        Assert.Equal("48d6d1f020427ad7", stored.Subject.ClientId);
+        Assert.Equal("nintendo://e-license.nx.sys", stored.RedirectUri);
+        Assert.Equal("st-7", stored.State);
+        Assert.Equal("nx", stored.Scope);
+    }
+
+    [Fact]
+    public async Task Authorize_ForDisabledAccount_DoesNotIssueCode()
+    {
+        using var context = ConsoleAccountsTestContext.Create();
+        var account = await context.RegisterAsync();
+        context.Directory.MakeUnavailable(account.Id);
+        var request = AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://lhub.nx.sys"),
+        ]);
+
+        var result = await context.Authorizations.AuthorizeAsync(context.SubjectOf(account), request, CancellationToken.None);
+
+        Assert.False(result.Granted);
+        Assert.Equal(AccountAuthorizationService.UnavailableAccountMessage, result.Error);
+        Assert.Equal(0, context.CodeStore.Count);
+    }
+
+    [Fact]
+    public void SingleSignOnRequest_AllowsMissingResponseTypeAndOnlyConsoleRedirect()
+    {
+        var minimal = AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "48d6d1f020427ad7"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://e-license.nx.sys"),
+            new KeyValuePair<string, string?>("state", "s-1"),
+        ]);
+
+        // Без типа ответа запрашивается код авторизации; права по умолчанию как у страницы входа.
+        Assert.Equal(AccountAuthorizationRequest.CodeResponseType, minimal.ResponseType);
+        Assert.Equal("nx", minimal.Scope);
+        Assert.Equal("s-1", minimal.State);
+
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://e-license.nx.sys"),
+            new KeyValuePair<string, string?>("response_type", "token"),
+        ]));
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "https://evil.example/"),
+        ]));
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://e-license.nx.sys"),
+        ]));
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.ParseSingleSignOn(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://e-license.nx.sys"),
+            new KeyValuePair<string, string?>("password", "inject"),
+        ]));
+
+        // Для страницы входа тип ответа по-прежнему обязателен.
+        Assert.Throws<FormatException>(() => AccountAuthorizationRequest.Parse(
+        [
+            new KeyValuePair<string, string?>("client_id", "c"),
+            new KeyValuePair<string, string?>("redirect_uri", "nintendo://account.nx.sys"),
+        ]));
     }
 
     [Fact]
