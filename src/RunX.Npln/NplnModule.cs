@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using RunX.Npln.Adapters;
 using RunX.Npln.Domain;
 using RunX.Npln.Ports;
@@ -15,7 +16,8 @@ public static class NplnModule
 {
     public static IServiceCollection AddNpln(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<NplnOptions>(configuration.GetSection(NplnOptions.SectionName));
+        services.AddOptions<NplnOptions>().Bind(configuration.GetSection(NplnOptions.SectionName));
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<NplnOptions>>().Value);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<INplnTokenSigner, EphemeralEs256TokenSigner>();
         services.AddSingleton<INplnRefreshTokenStore, InMemoryRefreshTokenStore>();

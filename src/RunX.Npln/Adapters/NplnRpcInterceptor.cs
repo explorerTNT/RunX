@@ -61,11 +61,7 @@ public sealed class NplnRpcInterceptor(NplnTenant tenant, NplnTokenIssuer tokens
             throw NplnErrors.Unimplemented(context.Method);
         }
 
-        var call = ReadCaller(headers, tenant);
-        if (call is not null)
-        {
-            context.GetHttpContext()?.Items.Add(NplnCalls.CallItemKey, call);
-        }
+        context.GetHttpContext()?.Items.Add(NplnCalls.CallItemKey, ReadCaller(headers, tenant));
 
         await context.WriteResponseHeadersAsync(new Metadata { { TypeHeader, kind } }).ConfigureAwait(false);
     }
@@ -75,7 +71,7 @@ public sealed class NplnRpcInterceptor(NplnTenant tenant, NplnTokenIssuer tokens
         var authorization = headers.GetValue("authorization")?.Trim();
         if (authorization is null)
         {
-            return null;
+            return new NplnCall(tenant.ResourceName, null, null, NewTraceId());
         }
 
         const string bearer = "bearer ";
