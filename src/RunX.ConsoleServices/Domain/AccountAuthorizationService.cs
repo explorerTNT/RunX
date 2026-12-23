@@ -124,7 +124,8 @@ public sealed class AccountAuthorizationService
 
         var issued = result.Code!.WithAccessToken(_tokens.IssueAccessToken(result.Code.Subject).Token);
         await _codes.SaveAsync(issued, cancellationToken);
-        return AccountAuthorizationResult.Success(issued, result.CodeValue!, _tokens.IssueIdToken(issued.Subject, issued.AccessToken!).Token);
+        return AccountAuthorizationResult.Success(
+            issued, result.CodeValue!, _tokens.IssueIdToken(issued.Subject, issued.AccessToken!, result.CodeValue!).Token);
     }
 
     /// <summary>

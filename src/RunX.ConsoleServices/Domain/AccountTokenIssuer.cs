@@ -78,13 +78,19 @@ public sealed class AccountTokenIssuer
         return new IssuedToken(_writer.Write(KeysUrl, _keys.AccountsKid, claims).Compact, AccessTokenLifetimeSeconds);
     }
 
-    /// <summary>Выдаёт идентификатор аккаунта, привязанный к токену доступа.</summary>
+    /// <summary>Выдаёт идентификатор аккаунта, привязанный к токену доступа и, если задан, к коду авторизации.</summary>
     /// <param name="subject">Субъект токена.</param>
     /// <param name="accessToken">Токен доступа, выданный вместе с идентификатором.</param>
-    public IssuedToken IssueIdToken(AccountTokenSubject subject, string accessToken)
+    /// <param name="codeValue">Значение кода авторизации гибридного ответа или null.</param>
+    public IssuedToken IssueIdToken(AccountTokenSubject subject, string accessToken, string? codeValue = null)
     {
         ArgumentNullException.ThrowIfNull(subject);
         ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+        if (codeValue is not null)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(codeValue);
+        }
+
         var (issuedAt, expiresAt) = Lifetime(AccessTokenLifetimeSeconds);
         var claims = new AccountIdTokenClaims(
             Issuer,
@@ -97,7 +103,9 @@ public sealed class AccountTokenIssuer
             Base64Url.EncodeToString(_digest.Sha256(Encoding.ASCII.GetBytes(accessToken)).AsSpan(0, 16)),
             IdTokenType,
             ConsoleProfile.Country,
-            subject.AccountIdHex);
+            subject.AccountIdHex,
+            // Гибридный ответ: идентификатор связывается и с кодом, половиной хеша его значения.
+            codeValue is null ? null : Base64Url.EncodeToString(_digest.Sha256(Encoding.ASCII.GetBytes(codeValue)).AsSpan(0, 16)));
         return new IssuedToken(_writer.Write(KeysUrl, _keys.AccountsKid, claims).Compact, AccessTokenLifetimeSeconds);
     }
 

@@ -17,6 +17,8 @@ namespace RunX.ConsoleServices.Domain;
 /// <param name="Typ">Тип токена: <c>id_token</c>.</param>
 /// <param name="Country">Страна аккаунта: код ISO 3166-1 alpha-2.</param>
 /// <param name="AccountId">Внутренний идентификатор аккаунта RunX: по нему привязка находит аккаунт.</param>
+/// <param name="CodeHash">Поле <c>c_hash</c>: привязка к коду авторизации. Заполняется только в идентификаторе
+/// гибридного ответа, где код и идентификатор выдаются вместе.</param>
 public sealed record AccountIdTokenClaims(
     [property: JsonPropertyName("iss")] string Iss,
     [property: JsonPropertyName("sub")] string Sub,
@@ -28,4 +30,5 @@ public sealed record AccountIdTokenClaims(
     [property: JsonPropertyName("at_hash")] string AccessTokenHash,
     [property: JsonPropertyName("typ")] string Typ,
     [property: JsonPropertyName("country")] string Country,
-    [property: JsonPropertyName(AccountTokenSubject.AccountIdClaim)] string AccountId);
+    [property: JsonPropertyName(AccountTokenSubject.AccountIdClaim)] string AccountId,
+    [property: JsonPropertyName("c_hash"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CodeHash = null);

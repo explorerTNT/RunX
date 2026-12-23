@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using RunX.ConsoleServices.Domain;
 using RunX.UnitTests.Support.ConsoleServices;
 
@@ -174,6 +175,11 @@ public sealed class ConsoleServicesAuthorizationTests
         var identifier = ConsoleAccountsTestContext.Payload(result.IdToken!);
         Assert.Equal("e56201e414c97a10", identifier.GetProperty("aud").GetString());
         Assert.Equal("n-8", identifier.GetProperty("nonce").GetString());
+
+        // Идентификатор гибридного ответа связан с кодом: c_hash это половина хеша значения кода.
+        var expected = Base64Url.EncodeToString(
+            context.Digest.Sha256(System.Text.Encoding.ASCII.GetBytes(result.CodeValue!)).AsSpan(0, 16));
+        Assert.Equal(expected, identifier.GetProperty("c_hash").GetString());
         var stored = await context.CodeStore.FindAsync(HashOf(context, result.CodeValue!), CancellationToken.None);
         Assert.NotNull(stored);
         Assert.NotNull(stored.AccessToken);
@@ -188,6 +194,20 @@ public sealed class ConsoleServicesAuthorizationTests
             identifier.GetProperty("at_hash").GetString(),
             ConsoleAccountsTestContext.Payload(tokens.IdToken.Token).GetProperty("at_hash").GetString());
         Assert.True(tokens.AccessToken.ExpiresIn is > 0 and <= AccountTokenIssuer.AccessTokenLifetimeSeconds);
+
+        // Идентификатор обмена не связан с кодом: код уже израсходован.
+        Assert.False(ConsoleAccountsTestContext.Payload(tokens.IdToken.Token).TryGetProperty("c_hash", out _));
+
+        // В обычном ответе (только код) идентификатора нет.
+        var plain = await context.Authorizations.AuthorizeAsync(
+            context.SubjectOf(account),
+            AccountAuthorizationRequest.ParseSingleSignOn([
+                new KeyValuePair<string, string?>("client_id", "c"),
+                new KeyValuePair<string, string?>("redirect_uri", "nintendo://shop.nx.sys"),
+            ]),
+            CancellationToken.None);
+        Assert.True(plain.Granted);
+        Assert.Null(plain.IdToken);
     }
 
     [Fact]
