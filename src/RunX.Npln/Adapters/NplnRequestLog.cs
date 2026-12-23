@@ -26,12 +26,13 @@ public sealed class NplnRequestLog(RequestDelegate next, ILogger<NplnRequestLog>
         {
             if (IsGrpc(context.Request.ContentType))
             {
-                var status = context.Features.Get<IHttpResponseTrailersFeature>()?.Trailers.GetValue("grpc-status");
+                var trailers = context.Features.Get<IHttpResponseTrailersFeature>()?.Trailers;
+                var status = trailers is not null && trailers.TryGetValue("grpc-status", out var code) ? code.ToString() : "-";
                 logger.LogInformation(
                     "NPLN {Method} {Path}: grpc-status {Status} за {Elapsed} мс",
                     context.Request.Method,
                     context.Request.Path,
-                    status ?? "-",
+                    status,
                     TimeProvider.System.GetElapsedTime(started).TotalMilliseconds);
             }
         }
