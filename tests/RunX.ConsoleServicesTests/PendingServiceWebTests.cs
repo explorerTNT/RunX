@@ -15,7 +15,6 @@ namespace RunX.ConsoleServicesTests;
 public sealed class PendingServiceWebTests
 {
     [Theory]
-    [InlineData(ConsoleServicesTestApp.VermillionHost, "/v1/devices/initialize")]
     [InlineData(ConsoleServicesTestApp.NewsHost, "/api/nx/v1/topics/catalog")]
     [InlineData(ConsoleServicesTestApp.SavannaHost, "/v1/anything")]
     [InlineData(ConsoleServicesTestApp.AccountsHost, "/api/1.0.0/users/0123456789abcdef/qrcode_param")]

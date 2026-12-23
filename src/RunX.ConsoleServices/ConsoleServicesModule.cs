@@ -177,6 +177,7 @@ public static class ConsoleServicesModule
         // Тела запросов лицензий не читаются, поэтому предел размера к ним не относится.
         var licenses = routes.MapGroup(string.Empty).AddEndpointFilter(filter.InvokeAsync);
         DragonsEndpoints.Map(licenses);
+        VermillionEndpoints.Map(licenses);
 
         // Изображение профиля приходит в base64: ему нужен больший предел тела.
         var uploads = routes.MapGroup(string.Empty)

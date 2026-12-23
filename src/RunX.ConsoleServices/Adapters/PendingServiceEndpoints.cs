@@ -18,7 +18,6 @@ internal static class PendingServiceEndpoints
     public static readonly string[] Hosts =
     [
         MembershipEndpoints.Host,
-        "gw.hac.lp1.vermillion.srv.nintendo.net",
         "bcat-topics-lp1.cdn.nintendo.net",
         "bcat-list-lp1.cdn.nintendo.net",
         "bcat-data-lp1.cdn.nintendo.net",
