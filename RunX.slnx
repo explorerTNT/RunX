@@ -9,6 +9,7 @@
     <Project Path="src/RunX.Identity/RunX.Identity.csproj" />
     <Project Path="src/RunX.Infrastructure/RunX.Infrastructure.csproj" />
     <Project Path="src/RunX.Matchmaking/RunX.Matchmaking.csproj" />
+    <Project Path="src/RunX.Npln/RunX.Npln.csproj" />
     <Project Path="src/RunX.Presence/RunX.Presence.csproj" />
     <Project Path="src/RunX.Protocol/RunX.Protocol.csproj" />
   </Folder>
@@ -16,6 +17,7 @@
     <Project Path="tests/RunX.AdminTests/RunX.AdminTests.csproj" />
     <Project Path="tests/RunX.ConsoleServicesTests/RunX.ConsoleServicesTests.csproj" />
     <Project Path="tests/RunX.IntegrationTests/RunX.IntegrationTests.csproj" />
+    <Project Path="tests/RunX.NplnTests/RunX.NplnTests.csproj" />
     <Project Path="tests/RunX.ProtocolTests/RunX.ProtocolTests.csproj" />
     <Project Path="tests/RunX.SecurityTests/RunX.SecurityTests.csproj" />
     <Project Path="tests/RunX.UnitTests/RunX.UnitTests.csproj" />

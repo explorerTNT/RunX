@@ -16,7 +16,7 @@ This file is a translation of [README.md](README.md). The Russian text is the or
 
 ## Development status
 
-State as of 19 December 2026. The last check on a real console: 17 December 2026.
+State as of 23 December 2026. The last check on a real console: 23 December 2026.
 
 | Component | Status |
 |---|---|
@@ -24,13 +24,35 @@ State as of 19 December 2026. The last check on a real console: 17 December 2026
 | Server on a Linux VPS (Docker): reverse proxy, Let's Encrypt certificate | Deployed |
 | Game session connections (NEX): WebSocket transport, handshake, tickets, address registration | Written, covered by tests with a client simulator. Rooms and player matching are not written, and the layer is not wired into the host: no NEX server runs on RunX yet |
 | RunX accounts and device registration | Written, covered by tests. Stored in the process memory: PostgreSQL is not connected yet, a server restart erases the accounts |
-| System layer: services the console passes before online play | Connection test, device authentication and linking a RunX account to a console profile are verified on a real console |
-| Console module (C++, Atmosphère) | The prototype is verified on a console, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
-| Super Smash Bros. Ultimate connects to RunX | Not verified: the next roadmap stage |
+| System layer: services the console passes before online play | Verified on a real console: connection test, device authentication, linking a RunX account to a console profile, the profile page, friends, membership |
+| System menus: single sign-on, the shop, the Nintendo Switch Online app, news | Partly, see "What already works" below |
+| Console module (C++, Atmosphère) | Build 0.2.23 is verified on a console, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
+| Splatoon 3 connects to RunX (NPLN protocol) | The NPLN server is in development, not verified on a console |
+| Super Smash Bros. Ultimate connects to RunX | Not verified |
 | A match between two consoles | Not verified |
 | Public service | None |
 
-In plain words: the project owner's console already connects to RunX and links a RunX account to a console profile. Nobody can play through RunX yet: the game side has not been checked with the real game, and there is no second console for a match. There is no public service: during development each contributor runs the RunX server on their own machine.
+In plain words: the project owner's console connects to RunX, links a RunX account to a console profile and works with it in the system menus. Nobody can play through RunX yet: the server for the first game is in development, and there is no second console for a match. There is no public service: during development each contributor runs the RunX server on their own machine.
+
+### What already works
+
+Verified on a real console on 23 December 2026:
+
+- the console passes the connection test and talks only to the RunX server; the Let's Encrypt certificate is verified the usual way, no custom certificate authority is needed;
+- a RunX account is linked to a console profile in two ways: with a link code from the admin panel, and without a computer through the RunX Link homebrew app; the RunX nickname is visible in the console settings;
+- the profile page opens, and the RunX server answers the requests for account data, membership and the friend list;
+- every RunX account counts as having an active membership (decision of the project owner, 23 December 2026).
+
+Deployed, but not confirmed on a console:
+
+- RunX pages in place of the shop and of the Nintendo Switch Online app;
+- single sign-on: the server answers with a redirect for the shop, the licences and the Nintendo Switch Online app, but the console does not accept the answer yet.
+
+Not working yet:
+
+- the QR code parameter on the profile page: the handler is not written on the server;
+- news: its data is signed with a Nintendo key that the project does not use;
+- matches: no game has been played through RunX yet.
 
 Details by stage and check: the [roadmap](docs/architecture/ROADMAP.md) and the [system layer](docs/architecture/SYSTEM_LAYER.md) (both in Russian).
 

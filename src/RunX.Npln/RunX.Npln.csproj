@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Сервер NPLN работает внутри веб-хоста ASP.NET Core. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Схема протокола NPLN (каталог proto) и заглушки gRPC, генерируемые при сборке. -->
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Игрок NPLN это профиль консоли из хранилища сервера аккаунтов, токен игры проверяется его ключом. -->
+    <ProjectReference Include="..\RunX.ConsoleServices\RunX.ConsoleServices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Клиентские заглушки нужны интеграционным тестам: они изображают консоль. -->
+    <Protobuf Include="proto/**/*.proto" GrpcServices="Both" Access="Public" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RunX.NplnTests" />
+  </ItemGroup>
+
+</Project>
