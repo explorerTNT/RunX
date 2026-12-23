@@ -25,6 +25,6 @@ internal sealed record ConsoleServicesTestSettings
     /// <summary>Адрес сервера RunX для моста входа в браузере консоли; null: мост выключен.</summary>
     public string? BrowserBridgeOrigin { get; init; }
 
-    /// <summary>true, чтобы сервер проверки членства отвечал, что подписка действует.</summary>
-    public bool MembershipActive { get; init; }
+    /// <summary>Включённость проверки членства; null: настройка модуля по умолчанию (включена).</summary>
+    public bool? MembershipActive { get; init; }
 }

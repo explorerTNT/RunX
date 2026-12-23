@@ -172,7 +172,8 @@ public sealed class AccountsTokenWebTests
         Assert.False(profile.GetProperty("eachEmailOptedIn").GetProperty("deals").GetProperty("optedIn").GetBoolean());
         Assert.False(profile.GetProperty("analyticsPermissions").GetProperty("internalAnalysis").GetProperty("permitted").GetBoolean());
         Assert.False(profile.GetProperty("analyticsPermissions").GetProperty("targetMarketing").GetProperty("permitted").GetBoolean());
-        Assert.False(profile.GetProperty("summary").GetProperty("nintendo").GetProperty("hasMembership").GetBoolean());
+        // Решение владельца проекта от 23 декабря 2026: каждый аккаунт RunX считается с действующей подпиской.
+        Assert.True(profile.GetProperty("summary").GetProperty("nintendo").GetProperty("hasMembership").GetBoolean());
         Assert.False(profile.GetProperty("termsAgreementRequired").GetBoolean());
         Assert.False(profile.GetProperty("isChild").GetBoolean());
         // Почты у аккаунта RunX нет: поле пустое, идентификатор входа и регион отсутствуют.

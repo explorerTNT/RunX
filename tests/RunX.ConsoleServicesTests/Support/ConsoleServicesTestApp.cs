@@ -140,9 +140,9 @@ internal sealed class ConsoleServicesTestApp : IAsyncDisposable
             values["ConsoleServices:BrowserBridgePageOrigins:0"] = ConsoleLoginBridgeTests.PageOrigin;
         }
 
-        if (settings.MembershipActive)
+        if (settings.MembershipActive is { } membershipActive)
         {
-            values["ConsoleServices:MembershipActive"] = "true";
+            values["ConsoleServices:MembershipActive"] = membershipActive ? "true" : "false";
         }
 
         configuration.AddInMemoryCollection(values);

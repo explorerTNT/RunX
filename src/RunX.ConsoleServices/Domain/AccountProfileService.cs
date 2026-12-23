@@ -11,14 +11,17 @@ public sealed class AccountProfileService
 {
     private readonly AccountTokenReader _reader;
     private readonly IAccountDirectory _accounts;
+    private readonly ConsoleServicesOptions _options;
 
     /// <summary>Создаёт службу профиля.</summary>
-    public AccountProfileService(AccountTokenReader reader, IAccountDirectory accounts)
+    public AccountProfileService(AccountTokenReader reader, IAccountDirectory accounts, ConsoleServicesOptions options)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(accounts);
+        ArgumentNullException.ThrowIfNull(options);
         _reader = reader;
         _accounts = accounts;
+        _options = options;
     }
 
     /// <summary>Возвращает профиль владельца токена или null, если токен или аккаунт недействителен.</summary>
@@ -52,7 +55,7 @@ public sealed class AccountProfileService
     private async Task<IReadOnlyDictionary<string, object?>?> ProfileAsync(AccountTokenSubject subject, CancellationToken cancellationToken)
     {
         var account = await _accounts.FindActiveAsync(subject.AccountId, cancellationToken);
-        return account is null ? null : AccountProfile.From(subject.NintendoAccountId, account.Nickname);
+        return account is null ? null : AccountProfile.From(subject.NintendoAccountId, account.Nickname, _options.MembershipActive);
     }
 
     private AccountTokenSubject? Read(string token)

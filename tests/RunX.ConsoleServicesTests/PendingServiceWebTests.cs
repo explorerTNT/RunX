@@ -6,18 +6,17 @@ using RunX.ConsoleServicesTests.Support;
 namespace RunX.ConsoleServicesTests;
 
 /// <summary>
-/// Службы с невыясненным форматом (виртуальные игровые карты, новости, приложение
-/// Nintendo Switch Online, канал уведомлений магазина, параметр QR-кода профиля) отвечают
-/// пустым 404, но их запросы попадают в журнал отладки описанием структуры без значений.
-/// Проверка членства включается настройкой: без неё 404, с ней ответ о действующей подписке
-/// на обоих путях и только для своего имени сервера.
+/// Службы с невыясненным форматом (виртуальные игровые карты, новости, канал уведомлений
+/// магазина, параметр QR-кода профиля) отвечают пустым 404, но их запросы попадают в журнал
+/// отладки описанием структуры без значений. Проверка членства включена по умолчанию и
+/// отвечает о действующей подписке на обоих путях и только для своего имени сервера;
+/// с выключенной настройкой её пути получает заглушка.
 /// </summary>
 public sealed class PendingServiceWebTests
 {
     [Theory]
     [InlineData(ConsoleServicesTestApp.VermillionHost, "/v1/devices/initialize")]
     [InlineData(ConsoleServicesTestApp.NewsHost, "/api/nx/v1/topics/catalog")]
-    [InlineData(ConsoleServicesTestApp.NsoHost, "/")]
     [InlineData(ConsoleServicesTestApp.SavannaHost, "/v1/anything")]
     [InlineData(ConsoleServicesTestApp.AccountsHost, "/api/1.0.0/users/0123456789abcdef/qrcode_param")]
     public async Task UnknownServices_ReturnEmpty404AndLogShapeWithoutValues(string host, string path)
@@ -43,7 +42,7 @@ public sealed class PendingServiceWebTests
     public async Task PendingPaths_IdentifiersAreMasked()
     {
         var logs = new CapturingLoggerProvider();
-        await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { Logs = logs });
+        await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { Logs = logs, MembershipActive = false });
         using var client = app.CreateClient();
 
         using var response = await client.SendAsync(
@@ -58,9 +57,9 @@ public sealed class PendingServiceWebTests
     [Theory]
     [InlineData("/v1/users/0123456789abcdef/membership")]
     [InlineData("/v1/users/0123456789abcdef/memberships")]
-    public async Task Membership_WhenActive_AnswersForBothPaths(string path)
+    public async Task Membership_ByDefault_AnswersForBothPaths(string path)
     {
-        await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { MembershipActive = true });
+        await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
         using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, path, ConsoleServicesTestApp.MembershipHost));
@@ -73,9 +72,20 @@ public sealed class PendingServiceWebTests
     }
 
     [Fact]
+    public async Task Membership_WhenDisabled_Returns404()
+    {
+        await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { MembershipActive = false });
+        using var client = app.CreateClient();
+
+        using var response = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/v1/users/0123456789abcdef/memberships", ConsoleServicesTestApp.MembershipHost));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Membership_ForOtherHosts_Returns404()
     {
-        await using var app = await ConsoleServicesTestApp.StartAsync(new ConsoleServicesTestSettings { MembershipActive = true });
+        await using var app = await ConsoleServicesTestApp.StartAsync();
         using var client = app.CreateClient();
 
         using var other = await client.SendAsync(ConsoleTestRequests.Empty(HttpMethod.Get, "/v1/users/0123456789abcdef/memberships", ConsoleServicesTestApp.NewsHost));

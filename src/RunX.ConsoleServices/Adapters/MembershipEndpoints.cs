@@ -8,8 +8,8 @@ namespace RunX.ConsoleServices.Adapters;
 /// <summary>
 /// Проверка членства на сервере <c>capi.lp1.op2.nintendo.net</c>: консоль спрашивает
 /// подписку аккаунта при загрузке, на странице профиля и перед онлайн-функциями.
-/// Маршруты добавляются только при настройке <c>ConsoleServices:MembershipActive</c>:
-/// без неё запрос получает заглушка с 404 из <see cref="PendingServiceEndpoints"/>.
+/// Маршруты добавляются при настройке <c>ConsoleServices:MembershipActive</c> (по умолчанию
+/// включена): с ней запрос получает заглушка с 404 из <see cref="PendingServiceEndpoints"/>.
 /// Токен доступа не проверяется: о подписке RunX отвечает для любого аккаунта одинаково.
 /// </summary>
 internal static class MembershipEndpoints

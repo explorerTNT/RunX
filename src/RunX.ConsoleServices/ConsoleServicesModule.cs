@@ -161,14 +161,18 @@ public static class ConsoleServicesModule
         // Канал уведомлений читает тело только при связывании с аккаунтом.
         PenneEndpoints.Map(parsed);
 
-        // Проверка членства включается настройкой; без неё и для остальных служб с невыясненным
-        // форматом отвечает заглушка с 404, через которую запросы попадают в журнал отладки.
+        // Проверка членства включается настройкой (по умолчанию включена); без неё и для остальных
+        // служб с невыясненным форматом отвечает заглушка с 404, через которую запросы попадают
+        // в журнал отладки.
         if (routes.ServiceProvider.GetRequiredService<ConsoleServicesOptions>().MembershipActive)
         {
             MembershipEndpoints.Map(parsed);
         }
 
         PendingServiceEndpoints.Map(parsed);
+
+        // Страницы RunX на месте магазина и приложения Nintendo Switch Online.
+        PlaceholderPageEndpoints.Map(parsed);
 
         // Тела запросов лицензий не читаются, поэтому предел размера к ним не относится.
         var licenses = routes.MapGroup(string.Empty).AddEndpointFilter(filter.InvokeAsync);
