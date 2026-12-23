@@ -31,6 +31,13 @@ public static class NplnModule
         return services;
     }
 
+    /// <summary>Журнал каждого gRPC-запроса до его обработки: ставится в конвейере раньше маршрутов.</summary>
+    public static IApplicationBuilder UseNplnRequestLog(this IApplicationBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return app.UseMiddleware<NplnRequestLog>();
+    }
+
     /// <summary>
     /// Службы входа и справочника игроков. Остальные службы добавляются своими методами Map.
     /// Порт отдельным аргументом зарезервирован: служебные вызовы идут только по HTTP/2, обычный HTTP их не достигает.
