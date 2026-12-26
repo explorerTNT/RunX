@@ -27,7 +27,7 @@ public sealed class InMemoryAccountStore : IAccountStore
         cancellationToken.ThrowIfCancellationRequested();
 
         var filtered = _table.Snapshot()
-            .Where(account => Matches(account, query))
+            .Where(query.Matches)
             .OrderByDescending(account => account.CreatedAt)
             .ThenBy(account => account.Id)
             .ToArray();
@@ -77,27 +77,5 @@ public sealed class InMemoryAccountStore : IAccountStore
         cancellationToken.ThrowIfCancellationRequested();
         _table.Upsert(account);
         return Task.CompletedTask;
-    }
-
-    // Поиск без учёта регистра по нику или по началу идентификатора; дефисы в идентификаторе игнорируются.
-    private static bool Matches(Account account, AccountQuery query)
-    {
-        if (query.Role is { } role && account.Role != role)
-        {
-            return false;
-        }
-
-        if (query.IsBlocked is { } blocked && account.IsBlocked != blocked)
-        {
-            return false;
-        }
-
-        if (query.Search is not { } search)
-        {
-            return true;
-        }
-
-        return account.Nickname.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || account.Id.ToString("N").StartsWith(search.Replace("-", string.Empty), StringComparison.OrdinalIgnoreCase);
     }
 }

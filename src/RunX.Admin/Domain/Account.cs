@@ -18,6 +18,15 @@ public sealed record Account(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
 {
+    /// <summary>
+    /// Состояние аккаунта в хранилище Identity или null, если хранилище знает только признак
+    /// блокировки (временные данные панели). Для показа служит <see cref="EffectiveState"/>.
+    /// </summary>
+    public AccountState? State { get; init; }
+
+    /// <summary>Состояние для показа: из хранилища, а для временных данных по признаку блокировки.</summary>
+    public AccountState EffectiveState => State ?? (IsBlocked ? AccountState.Disabled : AccountState.Active);
+
     /// <summary>Копия с новым признаком блокировки и обновлённым временем изменения.</summary>
     public Account WithBlocked(bool isBlocked, DateTimeOffset updatedAt) =>
         this with { IsBlocked = isBlocked, UpdatedAt = updatedAt };

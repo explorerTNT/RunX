@@ -1,4 +1,7 @@
+using RunX.Admin.Adapters.Memory;
 using RunX.Admin.Domain;
+using RunX.Admin.DomainServices;
+using RunX.Admin.Ports;
 using RunX.AdminTests.Support;
 using static RunX.AdminTests.Support.AdminTestStack;
 
@@ -100,5 +103,45 @@ public sealed class AccountCommandsTests
         Assert.Equal(CommandStatus.InvalidState, (await stack.AccountCommands.ChangeRoleAsync(account.Id, AccountRole.Moderator, Actor, CancellationToken.None)).Status);
         Assert.Equal(CommandStatus.NotFound, (await stack.AccountCommands.ChangeRoleAsync(Guid.NewGuid(), AccountRole.User, Actor, CancellationToken.None)).Status);
         Assert.Empty(await stack.AuditEntriesAsync());
+    }
+
+    // Хранилище, открытое только для чтения (адаптер над Identity): действия отклоняются пояснением,
+    // сессии не отзываются, аудит остаётся пустым.
+    [Fact]
+    public async Task ReadOnlyStore_RejectsChangesWithoutAuditOrRevocation()
+    {
+        var stack = new AdminTestStack();
+        var account = await stack.AddAccountAsync();
+        var session = await stack.AddSessionAsync(account.Id, SessionKind.Session);
+        var commands = new AccountCommands(new ReadOnlyStore(stack.Accounts), stack.Sessions, stack.Audit, stack.Clock);
+
+        var block = await commands.BlockAsync(account.Id, Actor, CancellationToken.None);
+        var unblock = await commands.UnblockAsync(account.Id, Actor, CancellationToken.None);
+        var role = await commands.ChangeRoleAsync(account.Id, AccountRole.Moderator, Actor, CancellationToken.None);
+
+        Assert.Equal(CommandStatus.InvalidState, block.Status);
+        Assert.Equal(CommandStatus.InvalidState, unblock.Status);
+        Assert.Equal(CommandStatus.InvalidState, role.Status);
+        Assert.Equal(IAccountEditing.ReadOnlyMessage, block.Error);
+        Assert.False((await stack.Accounts.GetAsync(account.Id, CancellationToken.None))!.IsBlocked);
+        Assert.False((await stack.Sessions.GetAsync(session.Id, CancellationToken.None))!.IsRevoked);
+        Assert.Empty(await stack.AuditEntriesAsync());
+    }
+
+    private sealed class ReadOnlyStore(InMemoryAccountStore inner) : IAccountStore
+    {
+        public Task<Account?> GetAsync(Guid accountId, CancellationToken cancellationToken) => inner.GetAsync(accountId, cancellationToken);
+
+        public Task<Page<Account>> SearchAsync(AccountQuery query, PageRequest page, CancellationToken cancellationToken) =>
+            inner.SearchAsync(query, page, cancellationToken);
+
+        public Task<IReadOnlyDictionary<Guid, string>> GetNicknamesAsync(IReadOnlyCollection<Guid> accountIds, CancellationToken cancellationToken) =>
+            inner.GetNicknamesAsync(accountIds, cancellationToken);
+
+        public Task<int> CountAsync(CancellationToken cancellationToken) => inner.CountAsync(cancellationToken);
+
+        public Task<int> CountBlockedAsync(CancellationToken cancellationToken) => inner.CountBlockedAsync(cancellationToken);
+
+        public Task UpsertAsync(Account account, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

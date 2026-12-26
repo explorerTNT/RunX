@@ -31,6 +31,7 @@ public static class DemoDataSeeder
         IDeviceStore devices,
         ISessionStore sessions,
         IRoomStore rooms,
+        InMemoryConsoleProfileSource consoles,
         IAuditLog audit,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -39,6 +40,7 @@ public static class DemoDataSeeder
         ArgumentNullException.ThrowIfNull(devices);
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(rooms);
+        ArgumentNullException.ThrowIfNull(consoles);
         ArgumentNullException.ThrowIfNull(audit);
 
         var random = new Random(20261215);
@@ -61,7 +63,30 @@ public static class DemoDataSeeder
         await SeedDevicesAsync(owners, devices, now, random, cancellationToken);
         await SeedSessionsAsync(owners, sessions, now, random, cancellationToken);
         await SeedRoomsAsync(rooms, now, random, cancellationToken);
+        SeedConsoles(owners, consoles, now);
         await SeedAuditAsync(audit, owners, now, cancellationToken);
+    }
+
+    // Профили консоли: у части демо-аккаунтов есть привязанная консоль, несколько обращались недавно,
+    // и есть временные профили без привязки, как после прерванной попытки привязки.
+    private static void SeedConsoles(List<Account> owners, InMemoryConsoleProfileSource consoles, DateTimeOffset now)
+    {
+        for (var index = 0; index < 15; index++)
+        {
+            var owner = owners[index * 2];
+            var lastSeen = index switch
+            {
+                < 3 => now - TimeSpan.FromSeconds(30 * (index + 1)),
+                < 7 => now - TimeSpan.FromHours(2 + index),
+                _ => (DateTimeOffset?)null,
+            };
+            consoles.Add(new ConsoleProfileEntry(owner.Id, owner.CreatedAt + TimeSpan.FromHours(1), lastSeen));
+        }
+
+        for (var index = 0; index < 3; index++)
+        {
+            consoles.Add(new ConsoleProfileEntry(null, now - TimeSpan.FromDays(index + 2), now - TimeSpan.FromDays(index + 1)));
+        }
     }
 
     private static async Task SeedDevicesAsync(

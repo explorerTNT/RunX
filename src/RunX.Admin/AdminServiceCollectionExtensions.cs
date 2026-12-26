@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using RunX.Admin.Adapters;
+using RunX.Admin.Adapters.Consoles;
 using RunX.Admin.Adapters.Memory;
 using RunX.Admin.Adapters.Security;
 using RunX.Admin.DomainServices;
@@ -28,9 +29,11 @@ namespace RunX.Admin;
 public static class AdminServiceCollectionExtensions
 {
     /// <summary>
-    /// Регистрирует панель и возвращает проверенные настройки. Хранилища пока временные,
-    /// в памяти процесса: когда модули Identity, Devices и Matchmaking готовы, их адаптеры
-    /// заменяют реализации из <see cref="RunX.Admin.Adapters.Memory"/>, а порты остаются прежними.
+    /// Регистрирует панель и возвращает проверенные настройки. По умолчанию работают временные
+    /// хранилища в памяти процесса: демо-режим заполняет их вымышленными данными. Хост, которому
+    /// нужны настоящие данные, после регистрации модулей вызывает
+    /// <see cref="AdminStoreServiceCollectionExtensions.AddAdminLiveStores"/>: аккаунты RunX
+    /// начинают читаться из Identity, а порты остаются прежними.
     /// </summary>
     public static AdminOptions AddAdmin(this IServiceCollection services, IConfiguration configuration)
     {
@@ -45,13 +48,15 @@ public static class AdminServiceCollectionExtensions
         var devices = new InMemoryDeviceStore();
         var sessions = new InMemorySessionStore();
         var rooms = new InMemoryRoomStore();
+        var consoles = new InMemoryConsoleProfileSource();
         var audit = new InMemoryAuditLog();
         var clock = new SystemAdminClock();
         var startedAt = clock.UtcNow;
+        var profiles = new ConsoleProfileStore(consoles, accounts);
 
         if (options.DemoMode)
         {
-            DemoDataSeeder.SeedAsync(accounts, devices, sessions, rooms, audit, startedAt, CancellationToken.None)
+            DemoDataSeeder.SeedAsync(accounts, devices, sessions, rooms, consoles, audit, startedAt, CancellationToken.None)
                 .GetAwaiter()
                 .GetResult();
         }
@@ -67,9 +72,14 @@ public static class AdminServiceCollectionExtensions
         services.AddSingleton<IDeviceStore>(devices);
         services.AddSingleton<ISessionStore>(sessions);
         services.AddSingleton<IRoomStore>(rooms);
+        services.AddSingleton<IConsoleProfileSource>(consoles);
+        services.AddSingleton<IConsoleProfiles>(profiles);
         services.AddSingleton<IAuditLog>(audit);
-        services.AddSingleton<IServerStatus>(new InMemoryServerStatus(accounts, devices, sessions, rooms, startedAt, clock));
+        services.AddSingleton<IServerStatus>(new InMemoryServerStatus(accounts, devices, sessions, rooms, profiles, startedAt, clock));
+        services.AddSingleton<IAccountEditing>(AccountEditing.Enabled);
         services.TryAddSingleton<ISettingsView, InMemorySettingsView>();
+        // Активность игры считает сервер NPLN, пока хост его не подключил: нули.
+        services.TryAddSingleton<IGameActivity, NoGameActivity>();
 
         // Коды привязки консоли выдаёт служба консоли, когда она подключена; без неё страница панели объясняет причину.
         services.TryAddSingleton<IConsoleLinkCodes, UnavailableConsoleLinkCodes>();

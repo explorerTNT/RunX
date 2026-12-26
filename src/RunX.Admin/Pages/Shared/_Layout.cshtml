@@ -18,11 +18,12 @@
         <nav aria-label="Разделы панели">
             <a asp-page="/Admin/Index">Обзор</a>
             <a asp-page="/Admin/Accounts/Index">Аккаунты</a>
+            <a asp-page="/Admin/Consoles/Index">Консоли</a>
+            <a asp-page="/Admin/Console/Index">Привязка консоли</a>
             <a asp-page="/Admin/Devices/Index">Устройства</a>
             <a asp-page="/Admin/Sessions/Index">Сессии</a>
             <a asp-page="/Admin/Sessions/Tickets">Билеты</a>
             <a asp-page="/Admin/Rooms/Index">Комнаты</a>
-            <a asp-page="/Admin/Console/Index">Консоль</a>
             <a asp-page="/Admin/Audit/Index">Аудит</a>
             <a asp-page="/Admin/Settings/Index">Настройки</a>
         </nav>
@@ -52,7 +53,8 @@
 @RenderBody()
 </main>
 <footer class="footer">
-    RunX Network, панель администратора. Данные хранятся временно, в памяти процесса. IP-адреса в аудите минимизированы.
+    <span>RunX Network, панель администратора. IP-адреса в аудите минимизированы.</span>
+    <partial name="_LicenseNotice" />
 </footer>
 </body>
 </html>

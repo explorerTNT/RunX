@@ -181,6 +181,8 @@ public sealed class BaasLoginService
             return BaasLoginResult.Failure(BaasLoginStatus.UnavailableAccount);
         }
 
+        // Все проверки пройдены: это успешный вход консоли, отмечаем обращение.
+        await _users.TouchAsync(user, cancellationToken);
         return BaasLoginResult.Success(
             await _users.DocumentAsync(user, cancellationToken),
             _tokens.IssueUserToken(user.Id, deviceAccountId),

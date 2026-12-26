@@ -37,6 +37,13 @@ public interface IBaasAccountStore
     /// <summary>Удаляет пользователя. Возвращает false, если его нет.</summary>
     Task<bool> DeleteUserAsync(string userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Возвращает страницу пользователей по возрастанию идентификатора: пропускает
+    /// <paramref name="offset"/> записей и отдаёт до <paramref name="limit"/> записей.
+    /// Нужно обзорным страницам (панель администратора), которые не знают идентификаторов.
+    /// </summary>
+    Task<IReadOnlyList<BaasUser>> ListUsersAsync(int offset, int limit, CancellationToken cancellationToken);
+
     /// <summary>Возвращает канал уведомлений или null.</summary>
     Task<BaasPushChannel?> FindPushChannelAsync(string userId, string deviceAccountId, CancellationToken cancellationToken);
 

@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Панель читает аккаунты RunX из хранилища Identity через его порт: адаптер в Adapters/Accounts. -->
+    <ProjectReference Include="..\RunX.Identity\RunX.Identity.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- CSS и JavaScript панели встроены в сборку: панель раздаёт их сама, без CDN и внешних источников. -->
     <EmbeddedResource Include="wwwroot\**" />
     <Content Remove="wwwroot\**" />

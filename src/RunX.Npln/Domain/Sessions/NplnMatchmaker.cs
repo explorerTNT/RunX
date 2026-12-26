@@ -13,6 +13,9 @@ public sealed class NplnMatchmaker(NplnSessionState state)
 {
     private readonly Dictionary<string, NplnMatchmakingTicket> _tickets = new(StringComparer.Ordinal);
 
+    /// <summary>Билеты в работе: не завершены и отслеживаются открытым потоком. Для обзора панели.</summary>
+    public int ActiveCount => _tickets.Values.Count(ticket => !ticket.IsTerminal && ticket.IsWaiting);
+
     public MatchmakingTicket Create(NplnCall call, CreateMatchmakingTicketRequest request)
     {
         var incoming = request.MatchmakingTicket ?? new MatchmakingTicket();

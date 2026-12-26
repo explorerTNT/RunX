@@ -6,7 +6,8 @@ namespace RunX.Admin.DomainServices;
 /// <summary>
 /// Действия администратора над аккаунтом. Каждое изменение записывается в аудит, а блокировка
 /// дополнительно отзывает действующие сессии и билеты, чтобы заблокированный игрок сразу
-/// потерял доступ.
+/// потерял доступ. Хранилище, доступное только для чтения (адаптер над Identity), отклоняет
+/// запись: команда отвечает отказом с пояснением и ничего не меняет.
 /// </summary>
 public sealed class AccountCommands(
     IAccountStore accounts,
@@ -31,7 +32,11 @@ public sealed class AccountCommands(
         }
 
         var now = clock.UtcNow;
-        await accounts.UpsertAsync(account.WithBlocked(true, now), cancellationToken);
+        if (!await TrySaveAsync(account.WithBlocked(true, now), cancellationToken))
+        {
+            return CommandResult.InvalidState(IAccountEditing.ReadOnlyMessage);
+        }
+
         var revoked = await sessions.RevokeAllForOwnerAsync(accountId, now, cancellationToken);
         await audit.RecordAsync(
             AuditEntry.Pending(
@@ -62,7 +67,11 @@ public sealed class AccountCommands(
         }
 
         var now = clock.UtcNow;
-        await accounts.UpsertAsync(account.WithBlocked(false, now), cancellationToken);
+        if (!await TrySaveAsync(account.WithBlocked(false, now), cancellationToken))
+        {
+            return CommandResult.InvalidState(IAccountEditing.ReadOnlyMessage);
+        }
+
         await audit.RecordAsync(
             AuditEntry.Pending(now, actor, AdminActions.UnblockAccount, AuditTarget.Account, accountId.ToString("D"), null),
             cancellationToken);
@@ -95,7 +104,11 @@ public sealed class AccountCommands(
         }
 
         var now = clock.UtcNow;
-        await accounts.UpsertAsync(account.WithRole(role, now), cancellationToken);
+        if (!await TrySaveAsync(account.WithRole(role, now), cancellationToken))
+        {
+            return CommandResult.InvalidState(IAccountEditing.ReadOnlyMessage);
+        }
+
         await audit.RecordAsync(
             AuditEntry.Pending(
                 now,
@@ -106,5 +119,19 @@ public sealed class AccountCommands(
                 $"Роль: {account.Role} -> {role}."),
             cancellationToken);
         return CommandResult.Applied();
+    }
+
+    // Запись в хранилище, открытое только для чтения, заканчивается отказом NotSupportedException.
+    private async Task<bool> TrySaveAsync(Account account, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await accounts.UpsertAsync(account, cancellationToken);
+            return true;
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
     }
 }

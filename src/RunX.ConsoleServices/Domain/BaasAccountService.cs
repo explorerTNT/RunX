@@ -217,8 +217,31 @@ public sealed class BaasAccountService
     }
 
     /// <summary>Собирает объект пользователя по идентификатору или null, если пользователя нет.</summary>
-    public async Task<IReadOnlyDictionary<string, object>?> DocumentAsync(string userId, CancellationToken cancellationToken) =>
-        await FindUserAsync(userId, cancellationToken) is { } user ? await DocumentAsync(user, cancellationToken) : null;
+    public async Task<IReadOnlyDictionary<string, object>?> DocumentAsync(string userId, CancellationToken cancellationToken)
+    {
+        if (await FindUserAsync(userId, cancellationToken) is not { } user)
+        {
+            return null;
+        }
+
+        // Чтение профиля консолью: успешный запрос пользователя, отмечается как обращение.
+        await TouchAsync(user, cancellationToken);
+        return await DocumentAsync(user, cancellationToken);
+    }
+
+    /// <summary>
+    /// Отмечает успешный вход или запрос консоли: обновляет время последнего обращения, если оно
+    /// устарело на <see cref="BaasUser.LastSeenInterval"/>. Пока отметка свежая, хранилище не пишется.
+    /// </summary>
+    public async Task TouchAsync(BaasUser user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var touched = user.Touch(_clock.GetUtcNow());
+        if (!ReferenceEquals(touched, user))
+        {
+            await _store.SaveUserAsync(touched, cancellationToken);
+        }
+    }
 
     private string NewIdentifier() => Convert.ToHexStringLower(_random.NextBytes(IdentifierBytes));
 }

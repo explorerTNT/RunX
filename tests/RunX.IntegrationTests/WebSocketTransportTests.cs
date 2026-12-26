@@ -96,7 +96,9 @@ public class WebSocketTransportTests
     [Fact]
     public async Task Handshake_ThatNeverCompletes_IsClosedByTimeout()
     {
-        await using var harness = await IntegrationHarness.StartAsync(handshakeTimeout: TimeSpan.FromMilliseconds(300));
+        // Запас больше минимального: под нагрузкой (все тестовые проекты сразу) рукопожатие TLS само
+        // длится дольше 300 мс, и соединение закрывалось ещё до начала запроса.
+        await using var harness = await IntegrationHarness.StartAsync(handshakeTimeout: TimeSpan.FromSeconds(2));
         using var socket = await RawWebSocketClient.OpenAsync(harness.EndPoint, harness.Certificate);
 
         // Запрос начат, но не закончен: пустой строки нет.

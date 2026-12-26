@@ -45,6 +45,25 @@ public static class AdminFormat
         _ => role.ToString(),
     };
 
+    /// <summary>Русское название состояния аккаунта.</summary>
+    public static string StateName(AccountState state) => state switch
+    {
+        AccountState.Active => "Активен",
+        AccountState.Disabled => "Заблокирован",
+        AccountState.Deleted => "Удалён",
+        _ => state.ToString(),
+    };
+
+    /// <summary>
+    /// Идентификатор аккаунта RunX в шестнадцатеричной форме (16 цифр), как его пишут модули;
+    /// GUID вымышленных данных показывается как есть.
+    /// </summary>
+    public static string AccountId(Guid id) => RunXAccountId.Format(id);
+
+    /// <summary>Идентификатор для таблицы: форма RunX целиком или начало GUID вымышленных данных.</summary>
+    public static string AccountIdShort(Guid id) =>
+        RunXAccountId.ToValue(id) is { } value ? value.ToString("x16") : ShortId(id);
+
     /// <summary>Первые двенадцать символов идентификатора без дефисов, для таблиц.</summary>
     public static string ShortId(Guid id) => id.ToString("N")[..12];
 

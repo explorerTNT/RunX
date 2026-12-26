@@ -44,11 +44,12 @@ else
         <tbody>
             @foreach (var account in Model.Accounts.Items)
             {
+                var state = AdminFormat.StateName(account.EffectiveState);
                 <tr>
                     <td><a asp-page="/Admin/Accounts/Details" asp-route-id="@account.Id">@account.Nickname</a></td>
-                    <td><span class="mono" title="@account.Id">@AdminFormat.ShortId(account.Id)</span></td>
+                    <td><span class="mono" title="@AdminFormat.AccountId(account.Id)">@AdminFormat.AccountIdShort(account.Id)</span></td>
                     <td>@AdminFormat.RoleName(account.Role)</td>
-                    <td><span class="badge @(account.IsBlocked ? "badge-bad" : "badge-ok")">@(account.IsBlocked ? "Заблокирован" : "Активен")</span></td>
+                    <td><span class="badge @(account.EffectiveState == AccountState.Active ? "badge-ok" : "badge-bad")">@state</span></td>
                     <td>@AdminFormat.Time(account.CreatedAt)</td>
                 </tr>
             }

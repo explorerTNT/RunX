@@ -1,0 +1,76 @@
+@page
+@namespace RunX.Admin.Pages.Admin.Consoles
+@model IndexModel
+@{
+    ViewData["Title"] = "Консоли";
+}
+<h1>Консоли</h1>
+<p class="muted">
+    Профили консоли на сервере аккаунтов и их привязка к аккаунту RunX. «В сети» значит, что консоль
+    выполняла вход или запрос не ранее чем за две минуты до показа страницы. Идентификаторы консоли
+    из её запросов и коды привязки в панель не попадают.
+</p>
+<form method="get" class="filters" role="search">
+    <label for="q">Поиск</label>
+    <input id="q" name="q" value="@Model.Search" maxlength="100" placeholder="Ник или начало идентификатора RunX" />
+    <label for="link">Привязка</label>
+    <select id="link" name="link">
+        <option value="all" selected="@(Model.LinkFilter == "all")">Все</option>
+        <option value="linked" selected="@(Model.LinkFilter == "linked")">Привязанные</option>
+        <option value="unlinked" selected="@(Model.LinkFilter == "unlinked")">Без привязки</option>
+    </select>
+    <button type="submit" class="button">Применить</button>
+    <a asp-page="/Admin/Consoles/Index" class="link">Сбросить</a>
+</form>
+@if (Model.Profiles.Items.Count == 0)
+{
+    <p class="empty">Профили консоли не найдены. Профиль появляется, когда консоль впервые проходит через сервер аккаунтов RunX.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Ник</th>
+                <th>Идентификатор RunX</th>
+                <th>Привязка</th>
+                <th>Создан</th>
+                <th>Последнее обращение</th>
+                <th>В сети</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var profile in Model.Profiles.Items)
+            {
+                var online = Model.IsOnline(profile);
+                <tr>
+                    <td>
+                        @if (profile.AccountId is { } accountId)
+                        {
+                            <a asp-page="/Admin/Accounts/Details" asp-route-id="@accountId">@(profile.Nickname ?? "неизвестен")</a>
+                        }
+                        else
+                        {
+                            <span class="muted">нет аккаунта</span>
+                        }
+                    </td>
+                    <td>
+                        @if (profile.AccountId is { } id)
+                        {
+                            <span class="mono">@AdminFormat.AccountId(id)</span>
+                        }
+                        else
+                        {
+                            <span class="muted">нет</span>
+                        }
+                    </td>
+                    <td><span class="badge @(profile.IsLinked ? "badge-ok" : "badge-muted")">@(profile.IsLinked ? "Привязан" : "Временный")</span></td>
+                    <td>@AdminFormat.Time(profile.CreatedAt)</td>
+                    <td>@AdminFormat.TimeOrNull(profile.LastSeenAt)</td>
+                    <td><span class="badge @(online ? "badge-ok" : "badge-muted")">@(online ? "В сети" : "Не в сети")</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+<partial name="_Pager" model="Model.Pager" />

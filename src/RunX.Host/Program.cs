@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using RunX.Admin;
 using RunX.Admin.Adapters.Security;
 using RunX.ConsoleServices;
+using RunX.ConsoleServices.Adapters;
 using RunX.Host;
 using RunX.Npln;
 using RunX.Npln.Adapters;
@@ -43,7 +44,7 @@ if (builder.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED"))
     });
 }
 
-builder.Services.AddAdmin(builder.Configuration);
+var adminOptions = builder.Services.AddAdmin(builder.Configuration);
 // Службы системного слоя для консоли: подтверждение устройства, токены приложений, лицензии.
 // Их маршруты выбираются по пути запроса, поэтому конвейер панели они не затрагивают.
 builder.Services.AddConsoleServices(builder.Configuration);
@@ -59,6 +60,16 @@ builder.Services.AddSocialNpln(builder.Configuration);
 // Итог матча уходит в таблицы лидеров и счётчики расписания: приёмник регистрируется раньше службы сессий.
 builder.Services.AddSingleton<RunX.Npln.Ports.Sessions.INplnMatchResultSink, MatchResultVerdicts>();
 builder.Services.AddSessionsNpln(builder.Configuration);
+
+// Панель показывает настоящие данные, а не собственные временные хранилища: аккаунты RunX из Identity,
+// профили консолей из служб консоли, комнаты и заявки NPLN из состояния сессий. Адаптеры модулей
+// регистрируются после AddAdmin и заменяют его заглушки. В демо-режиме остаются вымышленные данные.
+if (!adminOptions.DemoMode)
+{
+    builder.Services.AddSingleton<RunX.Admin.Ports.IConsoleProfileSource, BaasConsoleProfileSource>();
+    builder.Services.AddSingleton<RunX.Admin.Ports.IGameActivity, NplnGameActivity>();
+    builder.Services.AddAdminLiveStores();
+}
 
 var app = builder.Build();
 

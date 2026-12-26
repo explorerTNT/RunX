@@ -41,6 +41,7 @@ public static class BaasAccountLink
             user.DeviceAccountIds,
             attributes,
             user.CreatedAt,
+            now,
             now);
     }
 }

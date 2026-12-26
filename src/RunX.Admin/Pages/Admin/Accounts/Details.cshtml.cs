@@ -5,11 +5,17 @@ using RunX.Admin.Ports;
 
 namespace RunX.Admin.Pages.Admin.Accounts;
 
-/// <summary>Карточка аккаунта: данные, блокировка и разблокировка, смена роли.</summary>
-public sealed class DetailsModel(IAccountQueries queries, IAccountCommands commands) : AdminPageModel
+/// <summary>
+/// Карточка аккаунта: данные, блокировка и разблокировка, смена роли. Когда хранилище открыто
+/// только для чтения (аккаунты из Identity), формы действий скрыты, а страница объясняет причину.
+/// </summary>
+public sealed class DetailsModel(IAccountQueries queries, IAccountCommands commands, IAccountEditing editing) : AdminPageModel
 {
     /// <summary>Аккаунт карточки.</summary>
     public Account Account { get; private set; } = null!;
+
+    /// <summary>Доступна ли запись аккаунтов.</summary>
+    public bool CanEdit => editing.CanEdit;
 
     /// <summary>Все роли для выбора.</summary>
     public static IReadOnlyList<AccountRole> Roles { get; } = Enum.GetValues<AccountRole>();

@@ -4,14 +4,16 @@ using RunX.Admin.Ports;
 namespace RunX.Admin.Adapters.Memory;
 
 /// <summary>
-/// ВРЕМЕННОЕ состояние сервера из временных хранилищ в памяти, пока нет настоящего
-/// модуля мониторинга. Счётчики считаются по хранилищам при каждом запросе.
+/// ВРЕМЕННОЕ состояние сервера из временных хранилищ в памяти: работает в демо-режиме и пока
+/// хост не подключил настоящие хранилища (<see cref="RunX.Admin.Adapters.LiveServerStatus"/>).
+/// Счётчики считаются по хранилищам при каждом запросе.
 /// </summary>
 public sealed class InMemoryServerStatus(
     IAccountStore accounts,
     IDeviceStore devices,
     ISessionStore sessions,
     IRoomStore rooms,
+    IConsoleProfiles consoles,
     DateTimeOffset startedAt,
     IAdminClock clock) : IServerStatus
 {
@@ -31,7 +33,10 @@ public sealed class InMemoryServerStatus(
                 await devices.CountRevokedAsync(cancellationToken),
                 await sessions.CountActiveAsync(SessionKind.Session, null, cancellationToken),
                 await sessions.CountActiveAsync(SessionKind.Ticket, null, cancellationToken),
-                await rooms.CountOpenAsync(cancellationToken));
+                await rooms.CountOpenAsync(cancellationToken),
+                await consoles.CountAsync(cancellationToken),
+                await consoles.CountOnlineAsync(now, cancellationToken),
+                0);
             return new ServerStatus(true, PanelVersion, Environment.Version.ToString(), startedAt, now - startedAt, StorageDescription, counters);
         }
         catch (OperationCanceledException)
@@ -41,7 +46,7 @@ public sealed class InMemoryServerStatus(
         catch (Exception)
         {
             // Хранилище не ответило: обзор показывает нездоровое состояние, а не пустую страницу.
-            return new ServerStatus(false, PanelVersion, Environment.Version.ToString(), startedAt, now - startedAt, StorageDescription, new ServerCounters(0, 0, 0, 0, 0, 0, 0));
+            return new ServerStatus(false, PanelVersion, Environment.Version.ToString(), startedAt, now - startedAt, StorageDescription, new ServerCounters(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
         }
     }
 

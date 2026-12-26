@@ -17,6 +17,12 @@ namespace RunX.ConsoleServices.Domain;
 /// </remarks>
 public sealed record BaasUser
 {
+    /// <summary>
+    /// Минимальный промежуток между обновлениями отметки последнего обращения: пока она свежая,
+    /// <see cref="Touch"/> возвращает ту же запись и хранилище не пишется.
+    /// </summary>
+    public static readonly TimeSpan LastSeenInterval = TimeSpan.FromSeconds(30);
+
     /// <summary>Создаёт пользователя.</summary>
     /// <param name="id">Идентификатор: 16 шестнадцатеричных цифр.</param>
     /// <param name="accountId">Аккаунт RunX или null, пока пользователь не привязан.</param>
@@ -27,6 +33,7 @@ public sealed record BaasUser
     /// <param name="attributes">Поля, заданные консолью: путь в JSON без ведущей косой черты.</param>
     /// <param name="createdAt">Время создания в UTC.</param>
     /// <param name="updatedAt">Время изменения в UTC.</param>
+    /// <param name="lastSeenAt">Время последнего успешного входа или запроса консоли или null, если отметки нет.</param>
     public BaasUser(
         string id,
         AccountId? accountId,
@@ -36,7 +43,8 @@ public sealed record BaasUser
         IReadOnlyList<string> deviceAccountIds,
         IReadOnlyDictionary<string, JsonElement> attributes,
         DateTimeOffset createdAt,
-        DateTimeOffset updatedAt)
+        DateTimeOffset updatedAt,
+        DateTimeOffset? lastSeenAt = null)
     {
         if (!ConsoleAccountIds.IsConsoleId(id))
         {
@@ -55,6 +63,7 @@ public sealed record BaasUser
         Attributes = attributes;
         CreatedAt = createdAt;
         UpdatedAt = updatedAt;
+        LastSeenAt = lastSeenAt;
     }
 
     /// <summary>Идентификатор пользователя: 16 шестнадцатеричных цифр.</summary>
@@ -87,12 +96,19 @@ public sealed record BaasUser
     /// <summary>Время изменения в UTC.</summary>
     public DateTimeOffset UpdatedAt { get; }
 
+    /// <summary>
+    /// Время последнего успешного входа или запроса консоли в UTC: единственная отметка присутствия,
+    /// других сведений о том, что консоль в сети, RunX не собирает. Отдельно от <see cref="UpdatedAt"/>,
+    /// потому что время изменения участвует в заголовках кеширования.
+    /// </summary>
+    public DateTimeOffset? LastSeenAt { get; }
+
     /// <summary>Метка версии для заголовков кеширования: меняется вместе со временем изменения.</summary>
     public string ETag => "\"" + UpdatedAt.ToUnixTimeMilliseconds().ToString("x16", CultureInfo.InvariantCulture) + "\"";
 
     /// <summary>Создаёт временного пользователя для новой консоли без аккаунта RunX.</summary>
     public static BaasUser CreateDevice(string id, DateTimeOffset now) =>
-        new(id, null, null, null, now, [], new Dictionary<string, JsonElement>(StringComparer.Ordinal), now, now);
+        new(id, null, null, null, now, [], new Dictionary<string, JsonElement>(StringComparer.Ordinal), now, now, now);
 
     /// <summary>Создаёт пользователя, привязанный к аккаунту RunX.</summary>
     public static BaasUser CreateLinked(
@@ -109,6 +125,7 @@ public sealed record BaasUser
             now,
             [],
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
+            now,
             now,
             now);
 
@@ -131,9 +148,18 @@ public sealed record BaasUser
     public long AttributeNumber(string path, long fallback) =>
         Attribute(path) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt64(out var number) ? number : fallback;
 
+    /// <summary>
+    /// Отмечает успешный вход или запрос консоли. Пока отметка свежее <see cref="LastSeenInterval"/>,
+    /// возвращается та же запись: хранилище пишется не чаще раза в промежуток. Время не движется назад.
+    /// </summary>
+    public BaasUser Touch(DateTimeOffset now) =>
+        LastSeenAt is { } last && now - last < LastSeenInterval
+            ? this
+            : new BaasUser(Id, AccountId, NintendoAccountId, FriendCode, LinkedAt, DeviceAccountIds, Attributes, CreatedAt, UpdatedAt, now);
+
     /// <summary>Возвращает пользователя с другими полями, заданными консолью.</summary>
     public BaasUser WithAttributes(IReadOnlyDictionary<string, JsonElement> attributes, DateTimeOffset now) =>
-        new(Id, AccountId, NintendoAccountId, FriendCode, LinkedAt, DeviceAccountIds, attributes, CreatedAt, now);
+        new(Id, AccountId, NintendoAccountId, FriendCode, LinkedAt, DeviceAccountIds, attributes, CreatedAt, now, now);
 
     /// <summary>Возвращает пользователя с дополнительным аккаунтом устройства.</summary>
     public BaasUser WithDeviceAccount(string deviceAccountId, DateTimeOffset now) =>
@@ -148,6 +174,7 @@ public sealed record BaasUser
                 [.. DeviceAccountIds, deviceAccountId],
                 Attributes,
                 CreatedAt,
+                now,
                 now);
 
     /// <summary>Возвращает пользователя без аккаунта устройства.</summary>
@@ -156,10 +183,10 @@ public sealed record BaasUser
         var remaining = DeviceAccountIds.Where(id => !string.Equals(id, deviceAccountId, StringComparison.Ordinal)).ToList();
         return remaining.Count == DeviceAccountIds.Count
             ? this
-            : new BaasUser(Id, AccountId, NintendoAccountId, FriendCode, LinkedAt, remaining, Attributes, CreatedAt, now);
+            : new BaasUser(Id, AccountId, NintendoAccountId, FriendCode, LinkedAt, remaining, Attributes, CreatedAt, now, now);
     }
 
     /// <summary>Не выводит идентификаторы и поля консоли.</summary>
     public override string ToString() =>
-        $"BaasUser {{ Linked = {IsLinked}, DeviceAccounts = {DeviceAccountIds.Count}, UpdatedAt = {UpdatedAt:O} }}";
+        $"BaasUser {{ Linked = {IsLinked}, DeviceAccounts = {DeviceAccountIds.Count}, UpdatedAt = {UpdatedAt:O}, LastSeenAt = {LastSeenAt:O} }}";
 }

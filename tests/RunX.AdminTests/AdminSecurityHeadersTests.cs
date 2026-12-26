@@ -1,4 +1,5 @@
 using System.Net;
+using RunX.Admin;
 using RunX.AdminTests.Support;
 
 namespace RunX.AdminTests;
@@ -53,8 +54,13 @@ public sealed class AdminSecurityHeadersTests
         Assert.DoesNotContain("<script>", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("onclick=", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("style=", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("http://", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("https://", html, StringComparison.OrdinalIgnoreCase);
+
+        // Единственный внешний адрес на страницах: ссылка на исходный код в уведомлении о лицензии.
+        // Она ведёт наружу без передачи адреса панели и не загружает ничего в страницу.
+        Assert.Contains("href=\"" + AdminLicense.SourceUrl + "\" rel=\"noopener noreferrer\"", html, StringComparison.Ordinal);
+        var withoutLicenseLink = html.Replace(AdminLicense.SourceUrl, string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", withoutLicenseLink, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", withoutLicenseLink, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("src=\"/admin/static/admin.js\"", html, StringComparison.Ordinal);
         Assert.Contains("href=\"/admin/static/admin.css\"", html, StringComparison.Ordinal);
     }

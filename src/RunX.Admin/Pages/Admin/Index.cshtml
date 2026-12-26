@@ -16,21 +16,27 @@
         <div class="card-note">заблокировано: @Model.Status.Counters.BlockedAccounts</div>
     </div>
     <div class="card">
-        <div class="card-label">Устройства</div>
-        <div class="card-value">@Model.Status.Counters.Devices</div>
-        <div class="card-note">отозвано: @Model.Status.Counters.RevokedDevices</div>
-    </div>
-    <div class="card">
-        <div class="card-label">Активные сессии</div>
-        <div class="card-value">@Model.Status.Counters.ActiveSessions</div>
-        <div class="card-note">билетов: @Model.Status.Counters.ActiveTickets</div>
+        <div class="card-label">Консоли</div>
+        <div class="card-value">@Model.Status.Counters.Consoles</div>
+        <div class="card-note">в сети за 2 минуты: @Model.Status.Counters.OnlineConsoles</div>
     </div>
     <div class="card">
         <div class="card-label">Комнаты</div>
         <div class="card-value">@Model.Status.Counters.OpenRooms</div>
-        <div class="card-note">открыто</div>
+        <div class="card-note">заявок NPLN в работе: @Model.Status.Counters.MatchmakingTickets</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Сессии</div>
+        <div class="card-value">@Model.Status.Counters.ActiveSessions</div>
+        <div class="card-note">билетов: @Model.Status.Counters.ActiveTickets</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Устройства</div>
+        <div class="card-value">@Model.Status.Counters.Devices</div>
+        <div class="card-note">отозвано: @Model.Status.Counters.RevokedDevices</div>
     </div>
 </div>
+<p class="muted">Сессии, билеты и устройства считаются из временных хранилищ панели, пока модули Devices и Matchmaking не подключены.</p>
 <section class="panel">
     <h2>Сервер</h2>
     <dl class="kv">

@@ -155,6 +155,20 @@ public sealed class InMemoryBaasAccountStore : IBaasAccountStore
     }
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<BaasUser>> ListUsersAsync(int offset, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            // Порядок словаря не гарантирован, поэтому сортируем по идентификатору: страницы не пересекаются.
+            return Task.FromResult<IReadOnlyList<BaasUser>>(
+                _users.OrderBy(pair => pair.Key, StringComparer.Ordinal).Skip(offset).Take(limit).Select(pair => pair.Value).ToArray());
+        }
+    }
+
+    /// <inheritdoc />
     public Task<BaasPushChannel?> FindPushChannelAsync(string userId, string deviceAccountId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(userId);

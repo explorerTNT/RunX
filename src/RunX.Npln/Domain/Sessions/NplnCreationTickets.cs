@@ -7,6 +7,9 @@ public sealed class NplnCreationTickets(NplnSessionState state)
 {
     private readonly Dictionary<string, NplnCreationTicket> _tickets = new(StringComparer.Ordinal);
 
+    /// <summary>Билеты, ожидающие перехода из PENDING: комната создаётся. Для обзора панели.</summary>
+    public int PendingCount => _tickets.Values.Count(ticket => ticket.State == GameSessionCreationTicket.Types.State.Pending);
+
     /// <summary>
     /// Новая комната с хостом. Ответ PENDING уже несёт запрошенные свойства комнаты, а конфигурация
     /// возвращается полным именем под настоящим тенантом. Адрес комнаты берётся из настроек сервера

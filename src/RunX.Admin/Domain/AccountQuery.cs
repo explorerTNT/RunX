@@ -22,4 +22,31 @@ public sealed record AccountQuery(string? Search = null, AccountRole? Role = nul
 
         return new AccountQuery(string.IsNullOrEmpty(trimmed) ? null : trimmed, role, isBlocked);
     }
+
+    /// <summary>
+    /// Подходит ли аккаунт под фильтр. Поиск без учёта регистра по нику или по началу идентификатора;
+    /// дефисы в идентификаторе игнорируются, поэтому годится и шестнадцатеричная форма идентификатора RunX.
+    /// </summary>
+    public bool Matches(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        if (Role is { } role && account.Role != role)
+        {
+            return false;
+        }
+
+        if (IsBlocked is { } blocked && account.IsBlocked != blocked)
+        {
+            return false;
+        }
+
+        if (Search is not { } search)
+        {
+            return true;
+        }
+
+        return account.Nickname.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || account.Id.ToString("N").StartsWith(search.Replace("-", string.Empty), StringComparison.OrdinalIgnoreCase);
+    }
 }

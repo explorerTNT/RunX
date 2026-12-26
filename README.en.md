@@ -29,6 +29,7 @@ State as of 23 December 2026. The last check on a real console: 23 December 2026
 | Console module (C++, Atmosphère) | Build 0.2.25 is verified on a console on 26 December 2026, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
 | Splatoon 3 connects to RunX (NPLN protocol) | Verified on a real console on 26 December 2026: the game accepted the RunX certificate for the tenant name (the RunX root in the console certificate list, certificate verification enabled) and calls the NPLN server, no change in the game was needed |
 | Splatoon 3 enters the online lobby through RunX | Yes, on the project owner's console on 26 December 2026, without an error window: the game data list is signed with the RunX key and the game data verification-key patch is installed on that console. A matchmaking ticket is created and cancelled; the match itself has not been verified |
+| Admin panel | Shows real RunX accounts, consoles with their link and last-seen time, rooms and tickets (in the repository; appears on the server with the next restart). Account actions and a persistent audit log are not done yet |
 | Super Smash Bros. Ultimate connects to RunX | Not verified |
 | A match between two consoles | Not verified |
 | Public service | None |

@@ -120,6 +120,15 @@ main {
     font-size: 0.85rem;
 }
 
+.license-notice {
+    margin: 0.25rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.license-notice a {
+    color: inherit;
+}
+
 .banner,
 .flash {
     max-width: 1200px;
