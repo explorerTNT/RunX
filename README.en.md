@@ -158,6 +158,7 @@ RunX/
 - [Console connection model](docs/architecture/CONNECTION_MODEL.md) and [system layer](docs/architecture/SYSTEM_LAYER.md): how the console works with the RunX server.
 - [RunX accounts](docs/architecture/ACCOUNTS.md).
 - [NPLN protocol, Splatoon 3](docs/protocols/NPLN.en.md): the server, assumptions and open questions.
+- [Project site](https://explorertnt.github.io/RunX/) (in Russian): about the project, the readiness scale from the roadmap, what already works. Sources in `site/`, numbers in `site/progress.json`.
 - [AGENTS.md](AGENTS.md): context and rules for AI agents.
 
 Documents other than this file and `CONTRIBUTING.en.md` are written in Russian.
