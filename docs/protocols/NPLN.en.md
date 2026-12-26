@@ -2,12 +2,12 @@
 
 This file is a translation of [NPLN.md](NPLN.md). The Russian text is the original and prevails if the two ever differ.
 
-The RunX server for Splatoon 3 (`0100c2500fc20000`). NPLN is gRPC over HTTP/2 inside a TLS connection, protobuf messages, one tenant per game. No check on a real console has been run yet: everything described here is built from the open protocol documentation and from the fact ledger of OpenPak npln (see [provenance](../legal/SOURCE_PROVENANCE.md)), and is covered by tests with a real gRPC client.
+The RunX server for Splatoon 3 (`0100c2500fc20000`). NPLN is gRPC over HTTP/2 inside a TLS connection, protobuf messages, one tenant per game. The description is built from the open protocol documentation, from the fact ledger of OpenPak npln (see [provenance](../legal/SOURCE_PROVENANCE.md)) and from tests with a real gRPC client. On 26 December 2026 the server was checked on a real console: the game entered the online lobby and created a matchmaking ticket (section "Check on a real console").
 
 ## How the game reaches the server
 
 1. **DNS.** The tenant name is pointed at the RunX server by the `*.nintendo.net` line in the console's DNS block file (`atmosphere/hosts/emummc.txt`). The console module replaces nothing for this game.
-2. **The game builds the TLS connection itself.** It takes the list of root certificates from the console TLS service, but makes connections with its own TLS implementation and verifies the certificate by its own rules. The server name remains a Nintendo name, for which no public certificate exists, so the proxy picks the fallback RunX certificate for an unknown name (the `fallback_sni` setting). Whether the game accepts the RunX certificate under a foreign name depends on the game itself: see "Legal blockers".
+2. **The game builds the TLS connection itself.** It takes the list of root certificates from the console TLS service, but makes connections with its own TLS implementation and verifies the certificate by its own rules. The server name remains a Nintendo name, for which no public certificate exists, so scheme B is used: the proxy presents a certificate signed by the RunX root for the NPLN names (ports 443 and 7575, `deploy/Caddyfile`), and console module 0.2.25 adds the RunX root to the root certificate list the TLS service hands to the game. Certificate verification in the game stays enabled, no third-party game patch is needed (checked on a real console on 26 December 2026); the legal side of scheme B: see "Legal blockers".
 3. **gRPC.** From there the game speaks gRPC with the tenant name in the authority header. The proxy passes these requests to the host over HTTP/2 without encryption. The session service listens on a separate port: the game receives its address and port in the session document.
 
 Before any NPLN, the game asks the Vermillion services over JSON. Without them it never reaches the tenant:
@@ -53,14 +53,23 @@ The order in which a real console enters the lobby (measured in OpenPak npln) is
 
 The stores are in the process memory for now: after a host restart the player documents, saves, rooms, presence and message queues are gone. This is enough for a console check; a public launch needs PostgreSQL.
 
+## Check on a real console (26 December 2026)
+
+The project owner's console: firmware 22.5.0, Atmosphère 1.11.2, game build `28C4287A`, module 0.2.25, scheme B.
+
+- **Sign-in.** The game accepts the RunX certificate for the tenant name and signs in: `Auth/IssuePrearrangedUserToken`, `GameSessionService/ListLatencyMeasurementServers`, `Friends/ActivateUser`, `LobbyMessaging/SendMessage`, the schedules (`SelectVsSchedules`, `SelectLeagueSchedules`, `SelectCoopSchedules`, `SelectSeasonSchedules`, `SelectVsParams`), `Locker/SelectDocuments`, `CloudSave/GetSaveRecord` (NotFound before the first record), then `CreateSaveRecord` and `WriteSaveRecord`, `FestService/SelectFestSchedule`, `Canola/SelectDocuments`, `Ugcstore/RunQuery`, `GameRecord/InitializeAttributes`.
+- **Lobby.** The game enters the online lobby and opens the match search. In the lobby it calls `Ugcstore/GetDocument` and `RunQuery`, `GameRecord/CreateFestPowerMeasurement`, `CloudSave/ChangeUserName`, `CloudSave/WriteSaveRecord`.
+- **Match search.** `Matchmaker/CreateMatchmakingTicket`, 13 seconds later `Matchmaker/CancelMatchmakingTicket`, then the stream `Matchmaker/TrackMatchmakingTicket`, all with status 0. What the game showed during those 13 seconds was not recorded; the match has not been checked, there is no second console.
+- **Game data (BCAT).** Right after `SelectFestSchedule` the game syncs the directory of its own region by name (`jp-default`, `us-default`, `eu-default`, `ap-default`). The list has to be a signed container, so the BCAT verification-key patch is installed on the owner's console (the owner's decision), and the proxy serves a signed list with empty directories ([deploy/bcat/README.md](../../deploy/bcat/README.md), in Russian). With this list the error window at sign-in is gone.
+- **Clock.** The console never requested `/v1/time`; a clock about 4 minutes behind did not prevent entering the lobby and creating a ticket.
 ## What follows measurements and what is assumed
 
 **From measurements** (the fact ledger of OpenPak npln): exactly one signal per presence update, otherwise a loop; the friend list is split into messages of at most 4096 bytes; no violation answers "not found", a successful empty answer crashes the game; no save record answers "not found"; a new save gets the starting level 4 and the right to enter private battles without a played public battle.
 
 **Assumptions until a console check:**
 
-- A player with no friends receives a single friend entry: the player itself. Both an empty and an oversized friend list were measured crashing the plaza parser, and the real server answers a new account with a non-empty structure of about 99 bytes. Switched off by the `Npln:SelfFriendWhenAlone` setting.
-- The console's network clock has to be accurate enough: the game checks it itself and closes the connection if accuracy is insufficient. The proxy answers `/v1/time` in the right format; whether the clock on the owner's console is calibrated has not been measured.
+- A player with no friends receives a single friend entry: the player itself. Both an empty and an oversized friend list were measured crashing the plaza parser, and the real server answers a new account with a non-empty structure of about 99 bytes. Switched off by the `Npln:SelfFriendWhenAlone` setting. Checked on 26 December 2026: with the player's own entry the game enters the lobby and opens the match search.
+- The console's network clock has to be accurate enough: the game checks it itself and closes the connection if accuracy is insufficient. The proxy answers `/v1/time` in the right format; On 26 December 2026 the owner's console clock was about 4 minutes behind and never requested `/v1/time`; entering the lobby and creating a ticket worked, whether that is enough for a match itself has not been measured.
 - A public match forms only with a full roster: with one console what matters is the private battle that the host starts itself.
 - A room lives while the host keeps syncing it, otherwise it closes after 2 minutes. Whether the host sends such syncs during a match has not been measured.
 
@@ -75,14 +84,14 @@ The stores are in the process memory for now: after a host restart the player do
 
 ## Legal blockers
 
-- **The game's connection to the server.** The game verifies the certificate by its own rules and expects a Nintendo server name. For it to accept the RunX certificate, the server name comparison must be disabled in the game itself, and possibly certificate verification too. This is a change to the game code. Under paragraph 2 of Article 1299 of the Civil Code of the Russian Federation circumventing technical protection measures and distributing circumvention tools are prohibited; the review of the provision is in the console module README (section "Legal blockers", in Russian), and the current wording has not been re-checked today. This is an interpretation and a risk assessment, not a legal opinion. RunX neither distributes nor installs such changes: the decision is taken by the project owner for their own console.
+- **The game's connection to the server.** The game verifies the certificate by its own rules and expects a Nintendo server name. Checked on 26 December 2026: with scheme B (the RunX root in the root certificate list of the TLS service, certificate verification enabled) the game accepts the RunX certificate without any change to the game code. Changing the game code (disabling the server name comparison, and possibly certificate verification) is no longer considered: under paragraph 2 of Article 1299 of the Civil Code of the Russian Federation circumventing technical protection measures and distributing circumvention tools are prohibited (the review of the provision is in the console module README, section "Legal blockers", in Russian). Scheme B means that the console trusts RunX certificates for Nintendo names; the project owner checked Articles 1280, 1299, 1301, 1256, 1286.1 of the Civil Code of the Russian Federation, Article 7.12 of the Code of Administrative Offences, Articles 146, 272, 273 of the Criminal Code and paragraphs 87, 91, 101, 103, 108 of Plenum of the Supreme Court Ruling No. 10 on 26 December 2026; the note with questions for a lawyer is kept by the owner outside the repository. This is an interpretation and a risk assessment, not a legal opinion; a lawyer has not checked the scheme. A separate decision of the project owner of 26 December 2026: the game data (BCAT) verification-key patch on their console (replacing a verification key may be treated as removing restrictions imposed by a technical protection measure, paragraph 2 of Article 1299 of the Civil Code of the Russian Federation).
 - **The protocol schema.** The `proto/` files come from OpenPak npln under AGPL-3.0-only, which is compatible with GPL-3.0 (paragraph 13 of GNU GPLv3): the source of this part must stay available to the users of the server over a network. Notices are preserved (`src/RunX.Npln/proto/NOTICE.md`, `proto/LICENSE`).
 
 ## Open questions
 
-- Whether the game accepts the RunX certificate under the tenant name, and whether a friend list with the player's own entry survives.
-- Whether every answer is right for game versions 11.2.0 and 11.3.0 (build `28C4287A`): checks followed a fact ledger taken from other versions too.
-- Whether the network clock of the owner's console is calibrated.
+- What the game shows while searching for a match with no opponent: the ticket was created and cancelled after 13 seconds, the reason for the cancellation is not visible in the log. Behaviour with two consoles is unverified.
+- Whether every answer is right for game versions 11.2.0 and 11.3.0 (build `28C4287A`): checks followed a fact ledger taken from other versions too. For entering the lobby the answers are right (26 December 2026); for a match this is unverified.
+- Whether the owner's console clock is accurate enough for a match: the clock is about 4 minutes behind, `/v1/time` is never requested, and this did not prevent entering the lobby.
 - How the game reacts to `Unimplemented` for attachment addresses and to an empty address in a stream.
 - Which answer shape `IssuePublicKey` expects, and whether the game compares `schedule_set_id` across calls.
 - How long a co-op shift lasts in the real rotation, and which season fields are mandatory.

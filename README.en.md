@@ -26,13 +26,14 @@ State as of 23 December 2026. The last check on a real console: 23 December 2026
 | RunX accounts and device registration | Written, covered by tests. Stored in the process memory: PostgreSQL is not connected yet, a server restart erases the accounts |
 | System layer: services the console passes before online play | Verified on a real console: connection test, device authentication, linking a RunX account to a console profile, the profile page, friends, membership |
 | System menus: single sign-on, the shop, the Nintendo Switch Online app, news | Partly, see "What already works" below |
-| Console module (C++, Atmosphère) | Build 0.2.23 is verified on a console, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
-| Splatoon 3 connects to RunX (NPLN protocol) | The NPLN server is written and covered by tests with a real gRPC client; not verified on a real console. For the game to accept the RunX certificate a change in the game itself is needed, decided by the project owner |
+| Console module (C++, Atmosphère) | Build 0.2.25 is verified on a console on 26 December 2026, the [source code is public](https://github.com/explorerTNT/runx-module) (GPL-2.0). Real game sessions have not been verified |
+| Splatoon 3 connects to RunX (NPLN protocol) | Verified on a real console on 26 December 2026: the game accepted the RunX certificate for the tenant name (the RunX root in the console certificate list, certificate verification enabled) and calls the NPLN server, no change in the game was needed |
+| Splatoon 3 enters the online lobby through RunX | Yes, on the project owner's console on 26 December 2026, without an error window: the game data list is signed with the RunX key and the game data verification-key patch is installed on that console. A matchmaking ticket is created and cancelled; the match itself has not been verified |
 | Super Smash Bros. Ultimate connects to RunX | Not verified |
 | A match between two consoles | Not verified |
 | Public service | None |
 
-In plain words: the project owner's console connects to RunX, links a RunX account to a console profile and works with it in the system menus. Nobody can play through RunX yet: the server for Splatoon 3 is written but has not been checked on a console yet, and there is no second console for a match. There is no public service: during development each contributor runs the RunX server on their own machine.
+In plain words: the project owner's console connects to RunX, links a RunX account to a console profile and works with it in the system menus. No match can be played through RunX yet: Splatoon 3 on the owner's console enters the online lobby and starts searching for a match, but the match is unverified and there is no second console. The scheme with the RunX root has so far been verified only on the project owner's console. There is no public service: during development each contributor runs the RunX server on their own machine.
 
 ### What already works
 
