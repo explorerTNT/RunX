@@ -1,0 +1,7 @@
+<!-- RunX Network: значок сайта, собственный рисунок -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#0a0e16"/>
+  <rect x="2.5" y="2.5" width="27" height="27" rx="7" fill="none" stroke="#2be3a6" stroke-opacity="0.6" stroke-width="1.5"/>
+  <path d="M10.5 10.5l11 11" stroke="#2be3a6" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M21.5 10.5l-11 11" stroke="#8b93ff" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

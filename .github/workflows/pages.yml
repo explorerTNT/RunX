@@ -1,0 +1,54 @@
+# Публикация сайта проекта на GitHub Pages.
+#
+# Сайт статический: каталог site/ отдаётся как есть, без сборки и зависимостей.
+# Запуск: push в main, который меняет сайт или этот файл, либо вручную (workflow_dispatch).
+#
+# Перед первым запуском включите Pages в настройках репозитория:
+# Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# deploy-pages публикует через окружение github-pages: нужны pages и id-token.
+permissions:
+  pages: write
+  id-token: write
+  contents: read
+
+# Одновременных публикаций быть не должно: новая отменяет старую.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Опубликовать сайт
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v7
+
+      # enablement не используется: для него нужен токен, отличный от GITHUB_TOKEN.
+      - name: Настроить Pages
+        uses: actions/configure-pages@v6
+
+      # path: site значит, что index.html окажется в корне сайта.
+      - name: Собрать артефакт сайта
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Опубликовать
+        id: deployment
+        uses: actions/deploy-pages@v5
