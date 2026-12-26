@@ -124,6 +124,20 @@ https://t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net:7575, https://*.t.npln.srv.ni
 	# Данные новостей для игр (BCAT): пустой список в msgpack, файлы в deploy/bcat (с README).
 	# Игра Splatoon 3 запрашивает свой список перед холлом; ответ 404 она показывает как 2122-2404.
 	# Ключей и данных Nintendo в ответе нет: это «скачивать нечего».
+	# Данные новостей Splatoon 3: список в подписанном контейнере. Консоль проверяет подпись RSA-2048
+	# ключом из модуля BCAT; на консоли стоит открытый ключ RunX (патч runx_bcat_key, репозиторий модуля),
+	# закрытый ключ подписи у владельца проекта вне репозитория. Каталогов нет: скачивать нечего.
+	@bcat_s3_list {
+		host bcat-list-lp1.cdn.nintendo.net
+		path /api/nx/v1/list/nx_data_0100c2500fc20000
+	}
+	handle @bcat_s3_list {
+		header Content-Type application/octet-stream
+		header Cache-Control "public, max-age=300"
+		root * /srv/bcat
+		rewrite * /nx_data_0100c2500fc20000.container
+		file_server
+	}
 	@bcat_list {
 		host bcat-list-lp1.cdn.nintendo.net
 		path /api/nx/v1/list/*
