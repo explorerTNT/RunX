@@ -2,7 +2,7 @@
 
 This file is a translation of [NPLN.md](NPLN.md). The Russian text is the original and prevails if the two ever differ.
 
-The RunX server for Splatoon 3 (`0100c2500fc20000`). NPLN is gRPC over HTTP/2 inside a TLS connection, protobuf messages, one tenant per game. No check on a real console has been run yet: everything described here is built from the open protocol documentation and from the fact ledger of an open implementation (see [provenance](../legal/SOURCE_PROVENANCE.md)), and is covered by tests with a real gRPC client.
+The RunX server for Splatoon 3 (`0100c2500fc20000`). NPLN is gRPC over HTTP/2 inside a TLS connection, protobuf messages, one tenant per game. No check on a real console has been run yet: everything described here is built from the open protocol documentation and from the fact ledger of OpenPak npln (see [provenance](../legal/SOURCE_PROVENANCE.md)), and is covered by tests with a real gRPC client.
 
 ## How the game reaches the server
 
@@ -49,13 +49,13 @@ The game presents the console profile token issued by the RunX account server (B
 | Player records | `ugcstore.v1.Ugcstore`, `ugcstore.v1.Screening`, `toyohr.v1.CloudSave`, `GameRecord`, `CoopScenario`, `UserScreening`, `Replay`, `Locker`, `Canola` | all calls except attachment addresses (drawings, photos, replays): they answer `Unimplemented` until the host has an upload route |
 | Rooms and matching | `matchmaking.v1.GameSessionService`, `matchmaking.v1.Matchmaker`, `gamesync.v1.Gamesync` | all calls; consoles exchange signals through the document store, the game connects to another console directly or through TURN |
 
-The order in which a real console enters the lobby (measured in the open implementation) is fixed by a single scenario, `BootSequenceTests`: sign-in, latency servers, lobby mail, friend activation, presence, maintenance, violations, five schedule selects, friends, save record, matching parameters, presence subscription, locker.
+The order in which a real console enters the lobby (measured in OpenPak npln) is fixed by a single scenario, `BootSequenceTests`: sign-in, latency servers, lobby mail, friend activation, presence, maintenance, violations, five schedule selects, friends, save record, matching parameters, presence subscription, locker.
 
 The stores are in the process memory for now: after a host restart the player documents, saves, rooms, presence and message queues are gone. This is enough for a console check; a public launch needs PostgreSQL.
 
 ## What follows measurements and what is assumed
 
-**From measurements** (the fact ledger of the open implementation): exactly one signal per presence update, otherwise a loop; the friend list is split into messages of at most 4096 bytes; no violation answers "not found", a successful empty answer crashes the game; no save record answers "not found"; a new save gets the starting level 4 and the right to enter private battles without a played public battle.
+**From measurements** (the fact ledger of OpenPak npln): exactly one signal per presence update, otherwise a loop; the friend list is split into messages of at most 4096 bytes; no violation answers "not found", a successful empty answer crashes the game; no save record answers "not found"; a new save gets the starting level 4 and the right to enter private battles without a played public battle.
 
 **Assumptions until a console check:**
 
@@ -76,7 +76,7 @@ The stores are in the process memory for now: after a host restart the player do
 ## Legal blockers
 
 - **The game's connection to the server.** The game verifies the certificate by its own rules and expects a Nintendo server name. For it to accept the RunX certificate, the server name comparison must be disabled in the game itself, and possibly certificate verification too. This is a change to the game code. Under paragraph 2 of Article 1299 of the Civil Code of the Russian Federation circumventing technical protection measures and distributing circumvention tools are prohibited; the review of the provision is in the console module README (section "Legal blockers", in Russian), and the current wording has not been re-checked today. This is an interpretation and a risk assessment, not a legal opinion. RunX neither distributes nor installs such changes: the decision is taken by the project owner for their own console.
-- **The protocol schema.** The `proto/` files come from an open implementation under AGPL-3.0-only, which is compatible with GPL-3.0 (paragraph 13 of GNU GPLv3): the source of this part must stay available to the users of the server over a network. Notices are preserved (`src/RunX.Npln/proto/NOTICE.md`, `proto/LICENSE`).
+- **The protocol schema.** The `proto/` files come from OpenPak npln under AGPL-3.0-only, which is compatible with GPL-3.0 (paragraph 13 of GNU GPLv3): the source of this part must stay available to the users of the server over a network. Notices are preserved (`src/RunX.Npln/proto/NOTICE.md`, `proto/LICENSE`).
 
 ## Open questions
 
