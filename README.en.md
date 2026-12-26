@@ -172,4 +172,12 @@ Documents other than this file and `CONTRIBUTING.en.md` are written in Russian.
 
 The whole repository, both code and documentation, is distributed under the [GNU General Public License version 3](LICENSE) (GPL-3.0): anyone who distributes the project or works derived from it must release their source code under the same licence.
 
+Exception: the NPLN protocol schema in `src/RunX.Npln/proto/` and the tool `deploy/bcat/tools/build_list.py` are distributed under the GNU Affero General Public License version 3 (AGPL-3.0-only). It is compatible with GPL-3.0 under paragraph 13 of both licences; the full text is in `src/RunX.Npln/proto/LICENSE`.
+
 The licence text is given in the official English original because only that text has legal force.
+
+Users interacting with the RunX server over a network are offered the source code of the deployed version: a link to the repository is in the admin panel and on the project site.
+
+## Acknowledgements
+
+The NPLN protocol schema comes from the open project OpenPak (repository `npln`). What the console sends to its services and accepts in the answers was taken from the public OpenPak repositories: its contributors measured it on real consoles and published it. RunX thanks the OpenPak contributors. The full list of borrowings and sources: [docs/legal/SOURCE_PROVENANCE.md](docs/legal/SOURCE_PROVENANCE.md) (in Russian).

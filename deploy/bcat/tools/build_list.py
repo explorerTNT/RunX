@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Построение документа списка и заголовка контейнера написано по коду OpenPak nx-bcat
+# (https://github.com/openpak/nx-bcat): nativebcat/service.go и bcatcontainer/container.go.
+# Copyright (C) OpenPak contributors, лицензия AGPL-3.0-only.
+# Изменён RunX 26 декабря 2026: переписан на Python для deploy/bcat, выпущен под AGPL-3.0-only.
+# Текст лицензии: src/RunX.Npln/proto/LICENSE в корне репозитория.
 """Собирает подписанный список данных игры (BCAT) для раздачи обратным прокси.
 
 Консоль ждёт список в контейнере с подписью RSA-2048 (PKCS#1 v1.5, SHA-256): заголовок 0x120 байт,
