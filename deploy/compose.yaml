@@ -23,6 +23,8 @@ services:
       - ./ctest:/srv/ctest:ro
       # Сертификат RunX для имён серверов Nintendo, подписанный собственным корнем RunX (схема B).
       - ./runx-ca:/srv/runx-ca:ro
+      # Пустые списки данных новостей для игр (BCAT), см. deploy/bcat/README.md.
+      - ./bcat:/srv/bcat:ro
     networks:
       - runx
     logging:

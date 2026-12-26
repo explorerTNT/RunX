@@ -121,6 +121,30 @@ https://t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net:7575, https://*.t.npln.srv.ni
 		respond "{\"unixtime\":\"{time.now.unix_ms}\"}" 200
 	}
 
+	# Данные новостей для игр (BCAT): пустой список в msgpack, файлы в deploy/bcat (с README).
+	# Игра Splatoon 3 запрашивает свой список перед холлом; ответ 404 она показывает как 2122-2404.
+	# Ключей и данных Nintendo в ответе нет: это «скачивать нечего».
+	@bcat_list {
+		host bcat-list-lp1.cdn.nintendo.net
+		path /api/nx/v1/list/*
+	}
+	handle @bcat_list {
+		header Content-Type application/x-msgpack
+		root * /srv/bcat
+		rewrite * /list.msgpack
+		file_server
+	}
+	@bcat_topics {
+		host bcat-topics-lp1.cdn.nintendo.net
+		path /api/nx/v1/titles/*/topics
+	}
+	handle @bcat_topics {
+		header Content-Type application/x-msgpack
+		root * /srv/bcat
+		rewrite * /topics.msgpack
+		file_server
+	}
+
 	# Службы системного слоя: подтверждение устройства, наборы ключей, токены приложений, лицензии,
 	# аккаунты для консоли (baas), сервер аккаунтов со страницей входа (accounts),
 	# канал уведомлений (penne), включая долговременное соединение fro-3,
