@@ -176,6 +176,5 @@ public static class NplnDocumentFields
         },
     };
 
-    private static string ConfigName(NplnRoom room) =>
-        NplnValues.TextOf(room.Properties, NplnRoomRules.BaseConfigName) is { Length: > 0 } named ? named : room.ConfigName;
+    private static string ConfigName(NplnRoom room) => NplnRoomRules.ConfigName(room);
 }

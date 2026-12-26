@@ -48,6 +48,10 @@ var adminOptions = builder.Services.AddAdmin(builder.Configuration);
 // Службы системного слоя для консоли: подтверждение устройства, токены приложений, лицензии.
 // Их маршруты выбираются по пути запроса, поэтому конвейер панели они не затрагивают.
 builder.Services.AddConsoleServices(builder.Configuration);
+// Публичные маршруты для сайта проекта: статус «кто онлайн» и регистрация аккаунта RunX.
+// Вызываются после панели: ограничитель скорости у них общий, публичные политики добавляются к нему;
+// регистрация идёт через Identity, который регистрируют службы консоли выше.
+builder.Services.AddPublicApi(builder.Configuration);
 // Потоки NPLN держатся открытыми минутами: при остановке хоста они завершаются по сигналу службы,
 // а долгие соединения не должны задерживать перезапуск. Десяти секунд хватает на корректное завершение.
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(10));
@@ -76,9 +80,13 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 // Мост входа в браузере консоли: страница открыта по другому адресу, чем сервер RunX.
 app.UseConsoleServices();
+// Публичные маршруты для сайта: страница открыта на другом источнике, обработка CORS до
+// маршрутов и раньше ограничения скорости (предварительные запросы не расходуют лимит).
+app.UsePublicApi();
 app.UseAdmin();
 app.MapAdmin();
 app.MapConsoleServices();
+app.MapPublicApi();
 // Службы NPLN слушают только HTTP/2: порты заданы конфигурацией Kestrel (deploy/compose.yaml).
 var npln = app.Services.GetRequiredService<NplnOptions>();
 app.UseNplnRequestLog();

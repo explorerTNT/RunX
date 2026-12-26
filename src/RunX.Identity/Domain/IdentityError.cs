@@ -38,4 +38,7 @@ public enum IdentityError
 
     /// <summary>Аккаунт изменён конкурентно: сохранённая версия не совпала.</summary>
     ConcurrencyConflict = 10,
+
+    /// <summary>Адрес электронной почты не проходит проверку: пустой, слишком длинный или не вида «локальная часть@домен».</summary>
+    InvalidEmail = 11,
 }

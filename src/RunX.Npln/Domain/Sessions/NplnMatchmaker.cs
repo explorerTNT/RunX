@@ -13,8 +13,11 @@ public sealed class NplnMatchmaker(NplnSessionState state)
 {
     private readonly Dictionary<string, NplnMatchmakingTicket> _tickets = new(StringComparer.Ordinal);
 
-    /// <summary>Билеты в работе: не завершены и отслеживаются открытым потоком. Для обзора панели.</summary>
-    public int ActiveCount => _tickets.Values.Count(ticket => !ticket.IsTerminal && ticket.IsWaiting);
+    /// <summary>Билеты в работе: не завершены и отслеживаются открытым потоком. Для обзора панели и публичного статуса.</summary>
+    public IEnumerable<NplnMatchmakingTicket> Active => _tickets.Values.Where(ticket => !ticket.IsTerminal && ticket.IsWaiting);
+
+    /// <summary>Число билетов в работе. Для обзора панели.</summary>
+    public int ActiveCount => Active.Count();
 
     public MatchmakingTicket Create(NplnCall call, CreateMatchmakingTicketRequest request)
     {

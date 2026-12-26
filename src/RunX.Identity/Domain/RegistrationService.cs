@@ -3,8 +3,10 @@ using RunX.Identity.Ports;
 namespace RunX.Identity.Domain;
 
 /// <summary>
-/// Сценарий регистрации: проверка ника и пароля, уникальность ника без учёта регистра,
-/// запись аккаунта и учётных данных одной транзакцией. Сессия не создаётся: клиент входит отдельно.
+/// Сценарий регистрации: проверка ника, пароля и адреса электронной почты, уникальность ника
+/// без учёта регистра, запись аккаунта и учётных данных одной транзакцией. Сессия не создаётся:
+/// клиент входит отдельно. Адрес электронной почты необязателен на уровне модуля: способы
+/// регистрации, которые его не передают, создают аккаунт без адреса.
 /// </summary>
 public sealed class RegistrationService
 {
@@ -46,12 +48,35 @@ public sealed class RegistrationService
         _audit = audit;
     }
 
-    /// <summary>Регистрирует аккаунт с ником и паролем. Возвращает созданный аккаунт.</summary>
+    /// <summary>Регистрирует аккаунт с ником и паролем, без адреса электронной почты. Возвращает созданный аккаунт.</summary>
     /// <remarks>
+    /// Регистрация без адреса оставлена для способов, которые его не передают (страница входа консоли,
+    /// RunX Link). Когда появится восстановление пароля по адресу, оно будет недоступно таким
+    /// аккаунтам, пока адрес не добавлен.
     /// Ошибки: <see cref="IdentityError.InvalidNickname"/>, <see cref="IdentityError.WeakPassword"/>,
     /// <see cref="IdentityError.NicknameTaken"/> (в том числе при конкурентной регистрации с тем же ником).
     /// </remarks>
-    public async Task<IdentityResult<Account>> RegisterAsync(string nicknameValue, string password, CancellationToken cancellationToken)
+    public Task<IdentityResult<Account>> RegisterAsync(string nicknameValue, string password, CancellationToken cancellationToken) =>
+        RegisterAsync(nicknameValue, password, null, cancellationToken);
+
+    /// <summary>Регистрирует аккаунт с ником, паролем и адресом электронной почты. Возвращает созданный аккаунт.</summary>
+    /// <param name="nicknameValue">Ник в виде строки.</param>
+    /// <param name="password">Пароль. В журнал не записывать.</param>
+    /// <param name="email">
+    /// Адрес электронной почты или null, если регистрация идёт без адреса. Не пустая строка обязана
+    /// пройти проверку <see cref="EmailAddress.TryCreate"/>, иначе <see cref="IdentityError.InvalidEmail"/>.
+    /// В журнал не записывать.
+    /// </param>
+    /// <remarks>
+    /// Ошибки: <see cref="IdentityError.InvalidNickname"/>, <see cref="IdentityError.WeakPassword"/>,
+    /// <see cref="IdentityError.InvalidEmail"/>, <see cref="IdentityError.NicknameTaken"/>
+    /// (в том числе при конкурентной регистрации с тем же ником).
+    /// </remarks>
+    public async Task<IdentityResult<Account>> RegisterAsync(
+        string nicknameValue,
+        string password,
+        string? email,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(password);
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,6 +92,13 @@ public sealed class RegistrationService
             return IdentityResult<Account>.Fail(weak);
         }
 
+        // null: регистрация без адреса. Иначе адрес проверяется до хеширования, как ник и пароль.
+        EmailAddress address = default;
+        if (email is not null && !EmailAddress.TryCreate(email, out address))
+        {
+            return IdentityResult<Account>.Fail(IdentityError.InvalidEmail);
+        }
+
         // Предварительная проверка экономит хеширование; гонку закрывает хранилище в TryAddAsync.
         if (await _accounts.FindByNicknameAsync(nickname.Normalized, cancellationToken) is not null)
         {
@@ -74,7 +106,7 @@ public sealed class RegistrationService
         }
 
         var id = await AllocateAccountIdAsync(cancellationToken);
-        var account = Account.Create(id, nickname, now);
+        var account = Account.Create(id, nickname, now, address);
         var hash = await _hasher.HashAsync(password, cancellationToken);
         var credential = new PasswordCredential(id, hash, now);
 

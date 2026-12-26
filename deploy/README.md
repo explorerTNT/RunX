@@ -130,6 +130,7 @@ curl -i -H "Host: dcert-lp1.ndas.srv.nintendo.net" https://runx.91.199.147.209.s
 
 - `/translate`: страница моста. Форм на ней нет: сценарий страницы отправляет учётные данные по HTTPS на `/runx/console-login` именованного сайта (маршрут `@console_bridge`). Список браузера запросы из JavaScript не ограничивает, поэтому пароль идёт только по HTTPS. Адрес сервера и разрешённый источник страницы задаются в `compose.yaml` (`ConsoleServices__BrowserBridgeOrigin`, `ConsoleServices__BrowserBridgePageOrigins__0`); без адреса мост выключен и путь недоступен.
 - `/search`: запасная страница с обычными формами, пароль уходит по обычному HTTP открытым текстом. Страница моста предлагает перейти на неё ссылкой, если защищённое соединение из сценария не удалось.
+- `/runx/public/status` и `/runx/public/register`: публичные маршруты для сайта проекта (статус «кто онлайн» и регистрация аккаунта RunX), тот же маршрут `@console_bridge`, описание в [PUBLIC_API.md](../docs/operations/PUBLIC_API.md). Источник страницы сайта задаётся переменной контейнера `RunX__PublicSiteOrigin` (`RUNX_SITE_ORIGIN` в `.env`, по умолчанию `https://explorertnt.github.io`), имя сервера, на котором они отвечают, берётся из `RUNX_DOMAIN` (`RunX__ServerHost`).
 
 Проверка снаружи: `curl -i -H 'Host: runx.google.com' 'http://<адрес сервера>/translate'` отвечает `400` (нет параметров консоли), с параметрами `200`; `curl -i -X POST -H 'Content-Type: application/json' -d '{}' https://<имя сервера>/runx/console-login` отвечает `400` с JSON.
 

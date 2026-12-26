@@ -14,23 +14,29 @@ namespace RunX.NplnTests;
 
 /// <summary>
 /// Обзор панели из состояния NPLN: активность считает открытые комнаты и заявки в работе, ничего
-/// не меняя; поиск игрока по проверенному токену отмечает обращение консоли в записи профиля
-/// (не чаще раза в промежуток), непривязанный профиль игроком не становится и не отмечается.
+/// не меняя, и разбивает их по конфигурациям для публичного статуса; поиск игрока по проверенному
+/// токену отмечает обращение консоли в записи профиля (не чаще раза в промежуток), непривязанный
+/// профиль игроком не становится и не отмечается.
 /// </summary>
 public sealed class NplnGameActivityTests
 {
     private const string Tenant = "tenants/t-dce9377b-lp1";
+    private const string Caller = "u-player";
 
     private static readonly DateTimeOffset Start = new(2031, 6, 7, 8, 9, 10, TimeSpan.Zero);
+
+    private static readonly GameRoomGroup[] NoRooms = [];
+
+    private static readonly GameSearchGroup[] NoSearches = [];
 
     [Fact]
     public async Task Activity_CountsOpenRoomsAndTicketsInWork()
     {
         var store = Store();
         var activity = new NplnGameActivity(store);
-        var call = new NplnCall(Tenant, "u-player", "0123456789abcdef", "trace-1");
+        var call = new NplnCall(Tenant, Caller, "0123456789abcdef", "trace-1");
 
-        Assert.Equal(new GameActivity(0, 0), await activity.GetAsync(CancellationToken.None));
+        AssertActivity(await activity.GetAsync(CancellationToken.None), 0, 0, NoRooms, NoSearches);
 
         store.Transact(state =>
         {
@@ -44,7 +50,12 @@ public sealed class NplnGameActivityTests
             GameSessionCreationTicket = new GameSessionCreationTicket { MatchmakingConfig = Tenant + "/matchmakingConfigs/private_match_config" },
         })).Value.Name;
 
-        Assert.Equal(new GameActivity(3, 1), await activity.GetAsync(CancellationToken.None));
+        AssertActivity(
+            await activity.GetAsync(CancellationToken.None),
+            3,
+            1,
+            [new GameRoomGroup("private_match_config", 1)],
+            NoSearches);
 
         // Завершённая комната не считается открытой; отменённый билет создания уносит свою комнату.
         store.Transact(state =>
@@ -52,10 +63,78 @@ public sealed class NplnGameActivityTests
             state.Rooms.All.First().State = GameSession.Types.State.Terminated;
             return true;
         });
-        store.Transact(state => state.Creation.Cancel(ticket, "u-player"));
+        store.Transact(state => state.Creation.Cancel(ticket, Caller));
 
-        Assert.Equal(new GameActivity(1, 0), await activity.GetAsync(CancellationToken.None));
+        AssertActivity(
+            await activity.GetAsync(CancellationToken.None),
+            1,
+            0,
+            [new GameRoomGroup("private_match_config", 0)],
+            NoSearches);
     }
+
+    [Fact]
+    public async Task Activity_BreaksRoomsAndSearchesDownByConfig()
+    {
+        var store = Store();
+        var activity = new NplnGameActivity(store);
+        var call = new NplnCall(Tenant, Caller, "0123456789abcdef", "trace-1");
+        store.Transact(state =>
+        {
+            // Порядок создания намеренно не алфавитный: группы идут в порядке имён конфигураций.
+            var regular = state.Rooms.Create(Tenant, null, "regular_match_config");
+            var privateMatch = state.Rooms.Create(Tenant, null, "private_match_config");
+            var bare = state.Rooms.Create(Tenant, null, string.Empty);
+            regular.Seat("u-one", null, "s-1", state.Now);
+            regular.Seat("u-two", null, "s-2", state.Now);
+            regular.Seat("u-three", null, "s-3", state.Now);
+            privateMatch.Seat(Caller, null, "s-4", state.Now);
+            bare.Seat("u-bare", null, "s-5", state.Now);
+            state.Rooms.Create(Tenant, null, "regular_match_config").State = GameSession.Types.State.Terminated;
+            return true;
+        });
+        var searching = store.Transact(state => new[]
+        {
+            Ticket(state, call, "regular_match_config"),
+            Ticket(state, call, "regular_match_config"),
+            Ticket(state, call, "private_match_config"),
+        }).Value;
+
+        GameRoomGroup[] rooms =
+        [
+            new(string.Empty, 1),
+            new("private_match_config", 1),
+            new("regular_match_config", 3),
+        ];
+
+        // Билет считается в работе только под открытым потоком отслеживания; завершённая комната не открыта.
+        AssertActivity(await activity.GetAsync(CancellationToken.None), 3, 0, rooms, NoSearches);
+
+        foreach (var ticket in searching)
+        {
+            store.Transact(state => state.Matching.OpenTracking(ticket.Name, Caller, [], []));
+        }
+
+        // Две комнаты подбора открылись в состоянии, но матч ещё не собрался: их игроки считаются ищущими,
+        // а не сидящими в комнате.
+        AssertActivity(
+            await activity.GetAsync(CancellationToken.None),
+            5,
+            3,
+            rooms,
+            [new GameSearchGroup("private_match_config", 1), new GameSearchGroup("regular_match_config", 2)]);
+    }
+
+    private static MatchmakingTicket Ticket(NplnSessionState state, NplnCall call, string config) =>
+        state.Matching.Create(call, new CreateMatchmakingTicketRequest
+        {
+            Parent = Tenant,
+            MatchmakingTicket = new MatchmakingTicket
+            {
+                MatchmakingConfig = Tenant + "/matchmakingConfigs/" + config,
+                UserDefinitions = { new UserDefinition { User = NplnSessionNames.User(Tenant, Caller) } },
+            },
+        });
 
     [Fact]
     public async Task Activity_ReadEmitsNoEvents()
@@ -71,6 +150,20 @@ public sealed class NplnGameActivityTests
 
         Assert.Empty(update.Events);
         Assert.Equal(1, update.Value.ActiveRooms);
+    }
+
+    // Разбиения сравниваются по элементам: записи с разными экземплярами пустых списков не равны.
+    private static void AssertActivity(
+        GameActivity activity,
+        int activeRooms,
+        int matchmakingTickets,
+        IEnumerable<GameRoomGroup> rooms,
+        IEnumerable<GameSearchGroup> searching)
+    {
+        Assert.Equal(activeRooms, activity.ActiveRooms);
+        Assert.Equal(matchmakingTickets, activity.MatchmakingTickets);
+        Assert.Equal(rooms, activity.Rooms);
+        Assert.Equal(searching, activity.Searching);
     }
 
     [Fact]

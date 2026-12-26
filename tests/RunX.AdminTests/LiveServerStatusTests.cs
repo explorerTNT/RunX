@@ -71,7 +71,10 @@ public sealed class LiveServerStatusTests
     {
         var activity = await new NoGameActivity().GetAsync(CancellationToken.None);
 
-        Assert.Equal(new GameActivity(0, 0), activity);
+        Assert.Equal(0, activity.ActiveRooms);
+        Assert.Equal(0, activity.MatchmakingTickets);
+        Assert.Empty(activity.Rooms);
+        Assert.Empty(activity.Searching);
     }
 
     private sealed record FixedActivity(GameActivity Value) : IGameActivity

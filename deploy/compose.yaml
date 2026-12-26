@@ -50,6 +50,11 @@ services:
       # отправляет пароль на сервер RunX по HTTPS. Запросы допускаются только с адреса этой страницы.
       ConsoleServices__BrowserBridgeOrigin: https://${RUNX_DOMAIN:?Задайте RUNX_DOMAIN в .env}
       ConsoleServices__BrowserBridgePageOrigins__0: http://runx.google.com
+      # Публичные маршруты для сайта проекта (статус «кто онлайн» и регистрация аккаунта RunX):
+      # источник страницы сайта, которой браузер разрешает обращаться к серверу RunX, и имя сервера,
+      # на котором маршруты отвечают. По умолчанию источник сайта проекта на GitHub Pages.
+      RunX__PublicSiteOrigin: ${RUNX_SITE_ORIGIN:-https://explorertnt.github.io}
+      RunX__ServerHost: ${RUNX_DOMAIN:?Задайте RUNX_DOMAIN в .env}
       # Структура запросов консоли (имена параметров без значений) в журнале хоста: по нему выясняются
       # форматы служб, которые ещё не реализованы. Токены, коды и идентификаторы не записываются.
       Logging__LogLevel__RunX.ConsoleServices.Requests: Debug

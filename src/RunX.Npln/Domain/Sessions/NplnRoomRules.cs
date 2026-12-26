@@ -11,6 +11,17 @@ public static class NplnRoomRules
     /// <summary>Код комнаты в свойствах: пустый, пока хост его не выпустил.</summary>
     public const string AliasSuffix = "_AliasSuffix";
 
+    /// <summary>
+    /// Имя конфигурации комнаты: <see cref="BaseConfigName"/> из свойств комнаты, а пока его нет,
+    /// конфигурация, с которой комната создана. По нему комната группируется в документах сессии
+    /// и в агрегатах активности. Пусто, если комната создана без конфигурации.
+    /// </summary>
+    public static string ConfigName(NplnRoom room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return NplnValues.TextOf(room.Properties, BaseConfigName) is { Length: > 0 } named ? named : room.ConfigName;
+    }
+
     /// <summary>Свойства новой комнаты. Без конфигурации остаются ровно теми, что прислала игра.</summary>
     public static MapValue InitialProperties(MapValue? requested, string configName) =>
         configName.Length == 0
