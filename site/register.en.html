@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create a RunX account: RunX Network</title>
+  <meta name="description" content="Registration of a RunX account with a nickname, a password and an email address. The public alpha test is not open yet.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0e16">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="alternate" hreflang="ru" href="register.html">
+  <link rel="alternate" hreflang="en" href="register.en.html">
+  <link rel="alternate" hreflang="x-default" href="register.html">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body data-page="register">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Sprite of hand-drawn SVG icons. Icons are placed in the text through use. -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-progress" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 12l4.2-4.2"/></symbol>
+    <symbol id="i-planned" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5V7M16 2.5V7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></symbol>
+    <symbol id="i-spinner" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 2.5h8.5L20 7v14.5H7z"/><path d="M10.5 6v3M14 6v3"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="7" rx="2"/><rect x="3" y="13.5" width="18" height="7" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5.5"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M6.5 7h11a4.5 4.5 0 0 1 4.5 4.5v3a3 3 0 0 1-5.1 2.1L15 14.5H9L7.1 16.6A3 3 0 0 1 2 14.5v-3A4.5 4.5 0 0 1 6.5 7z"/><path d="M8 10.5v3M6.5 12h3"/><path d="M15.5 11.5h.01M17.5 13.5h.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 20.5h15"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 6.5L3 12l5.5 5.5"/><path d="M15.5 6.5L21 12l-5.5 5.5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.3-3 8.2-7.5 9.5-4.5-1.3-7.5-5.2-7.5-9.5V6z"/><path d="M9 12l2 2 4-4.5"/></symbol>
+  </svg>
+
+  <!-- Live background: grid and glow in pure CSS, particles are drawn by main.js -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg__grid"></div>
+    <div class="bg__glow bg__glow--a"></div>
+    <div class="bg__glow bg__glow--b"></div>
+    <canvas class="bg__particles" id="particles"></canvas>
+  </div>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a class="brand" href="index.html" aria-label="RunX Network, to the main page">
+        <svg class="brand__mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand__text">RunX <span class="brand__light">Network</span><span class="brand__status">prototype</span></span>
+      </a>
+      <nav class="nav" aria-label="Site sections">
+        <a class="nav__link" href="index.html#loading">Loading</a>
+        <a class="nav__link" href="index.html#online">Who is online</a>
+        <a class="nav__link" href="index.html#works">What works</a>
+        <a class="nav__link" href="index.html#roadmap">Roadmap</a>
+        <a class="nav__link" href="index.html#how">How it works</a>
+        <a class="nav__link" href="index.html#join">Join</a>
+        <a class="nav__link" href="index.html#faq">FAQ</a>
+      </nav>
+      <nav class="lang" aria-label="Language">
+        <a class="lang__link" href="register.html" hreflang="ru" lang="ru">Русский</a>
+        <span class="lang__sep" aria-hidden="true">|</span>
+        <span class="lang__current" lang="en" aria-current="true">English</span>
+      </nav>
+      <span class="btn btn--small btn--ghost header__register is-current" aria-current="page">Register</span>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Registration: the form is checked and sent by main.js -->
+    <section class="auth" aria-labelledby="register-title">
+      <div class="container">
+        <div class="auth__grid">
+          <div class="auth__card rise" style="--i: 0">
+            <p class="eyebrow">RunX account</p>
+            <h1 class="auth__title" id="register-title">Create an account</h1>
+            <p class="auth__lead">A nickname, a password and an email address. You will need the account to sign in to RunX Link on the console and link it to the console profile.</p>
+            <noscript>
+              <p class="notice"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-alert" href="#i-alert"/></svg><span>Registration needs JavaScript: the form is sent to the RunX server by a script.</span></p>
+            </noscript>
+
+            <!-- method="post": even without the script the password never gets into the address bar -->
+            <form class="form" id="register-form" method="post" novalidate>
+              <div class="field">
+                <label for="nickname">Nickname</label>
+                <input id="nickname" name="nickname" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required pattern="[A-Za-z0-9_]{3,16}" maxlength="16" aria-describedby="nickname-hint">
+                <p class="field__hint" id="nickname-hint">3 to 16 characters: Latin letters, digits and the underscore.</p>
+              </div>
+
+              <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" aria-describedby="password-hint">
+                <p class="field__hint" id="password-hint">At least 10 characters, different from the nickname, not one repeated character.</p>
+              </div>
+
+              <div class="field">
+                <label for="email">Email<span class="field__req">required</span></label>
+                <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-hint">
+                <p class="field__hint" id="email-hint">Needed for password recovery.</p>
+              </div>
+
+              <div class="form__message" id="register-message" role="alert" hidden></div>
+
+              <button class="btn btn--primary form__submit" type="submit" id="register-submit">Create account</button>
+            </form>
+
+            <div class="auth__success" id="register-success" hidden tabindex="-1">
+              <h2 class="auth__success-title">Account created</h2>
+              <p>What's next:</p>
+              <ol class="auth__steps" role="list">
+                <li>Open RunX Link on the console.</li>
+                <li>Choose Sign in (the menu is in Russian: <span lang="ru">«Вход»</span>) and enter this nickname and password.</li>
+                <li>Then choose Sign in and link on the console (<span lang="ru">«Вход и привязка»</span>): the account will be linked to the console profile.</li>
+              </ol>
+            </div>
+          </div>
+
+          <aside class="auth__notes rise" style="--i: 1" aria-labelledby="register-notes-title">
+            <h2 class="auth__notes-title" id="register-notes-title">What you should know</h2>
+            <ul class="notes" role="list">
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-clock" href="#i-clock"/></svg><span><strong>The public alpha test is not open yet.</strong> You cannot play through RunX for now: the account will be needed later.</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-shield" href="#i-shield"/></svg><span>The password is stored on the server only as a hash.</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-info" href="#i-info"/></svg><span>The email address is stored on the RunX server and is used for password recovery. Email confirmation and password recovery are not built yet; they are planned.</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-user" href="#i-user"/></svg><span><strong>Nicknames are unique ignoring case:</strong> Nick and nick count as the same nickname. The email address must be unique too: the server will check that later, it does not yet.</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-server" href="#i-server"/></svg><span>The server sees the visitor's address, like any website does.</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-alert" href="#i-alert"/></svg><span>Persistent storage is not connected yet: the account may disappear after a server restart. This is temporary.</span></li>
+</ul>
+            <p class="auth__back"><a href="index.html">Back to the main page</a></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="brand" href="index.html" aria-label="RunX Network, back to top">
+            <svg class="brand__mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+              <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+            <span class="brand__text">RunX <span class="brand__light">Network</span></span>
+          </a>
+          <p class="footer__text">Independent servers for network play on Nintendo Switch with Atmosphère. A prototype in development: no matches have been played yet, and there is no public server yet.</p>
+        </div>
+        <nav class="footer__col" aria-label="Source code">
+          <h2 class="footer__title">Source code</h2>
+          <ul class="footer__list" role="list">
+            <li><a href="https://github.com/explorerTNT/RunX" target="_blank" rel="noopener noreferrer">RunX server, GPL-3.0<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+            <li><a href="https://github.com/explorerTNT/runx-module" target="_blank" rel="noopener noreferrer">Console module runx-module, GPL-2.0<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          </ul>
+        </nav>
+        <div class="footer__col">
+          <h2 class="footer__title">Project</h2>
+          <ul class="footer__list" role="list">
+            <li><a href="index.html#roadmap">Roadmap</a></li>
+            <li>License GPL-3.0</li>
+            <li>Documentation is maintained in Russian; <a href="https://github.com/explorerTNT/RunX/blob/main/README.en.md">README.en.md</a> has a short summary of it</li>
+            <li>No analytics, trackers or cookies</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__disclaimer">
+        <p><strong>RunX Network is not a Nintendo product and is not affiliated with Nintendo Co., Ltd.</strong> The project is not sponsored or endorsed by Nintendo. Nintendo Switch and game titles are mentioned only to indicate compatibility; all trademarks belong to their owners.</p>
+        <p>RunX Network is a working name; it has not been checked against trademarks or domains.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

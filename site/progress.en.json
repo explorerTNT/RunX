@@ -1,0 +1,411 @@
+{
+  "updated": "2026-12-26",
+  "note": "An estimate against the roadmap: the share completed within each stage, weighted by the stage's weight. Not a promise of a date.",
+  "features": [
+    {
+      "title": "A console with Atmosphère connects only to RunX servers, with certificate verification on",
+      "status": "works",
+      "verified": "Tested on the project owner's console on 26 December 2026"
+    },
+    {
+      "title": "A RunX account and linking it to the console profile by a code, with no computer",
+      "status": "works",
+      "verified": "Tested on the project owner's console on 26 December 2026"
+    },
+    {
+      "title": "The profile page, friends and subscription are served by the RunX server",
+      "status": "works",
+      "verified": "Tested on the project owner's console on 23 December 2026"
+    },
+    {
+      "title": "Splatoon 3 enters the online lobby through RunX",
+      "status": "works",
+      "verified": "Tested on the project owner's console on 26 December 2026"
+    },
+    {
+      "title": "Match search starts, but there are no opponents yet",
+      "status": "works",
+      "verified": "Tested on the project owner's console on 26 December 2026; no match was formed"
+    },
+    {
+      "title": "The mode schedule, the locker and Splatoon 3 saving on the server work",
+      "status": "works",
+      "verified": "The game's calls went through on the project owner's console on 26 December 2026"
+    },
+    {
+      "title": "Games accept certificates from RunX's own certificate authority",
+      "status": "works",
+      "verified": "Tested with Splatoon 3 on the project owner's console on 26 December 2026"
+    },
+    {
+      "title": "Private battles and matches",
+      "status": "progress"
+    },
+    {
+      "title": "Data storage across server restarts",
+      "status": "progress"
+    },
+    {
+      "title": "Admin panel",
+      "status": "progress"
+    },
+    {
+      "title": "RunX Link as an installer",
+      "status": "progress"
+    },
+    {
+      "title": "Project website",
+      "status": "progress"
+    },
+    {
+      "title": "One-click installation on any console",
+      "status": "planned"
+    },
+    {
+      "title": "Super Smash Bros. Ultimate",
+      "status": "planned"
+    },
+    {
+      "title": "The shop, news and the Nintendo Switch Online app",
+      "status": "planned"
+    },
+    {
+      "title": "Public alpha test",
+      "status": "planned"
+    }
+  ],
+  "stages": [
+    {
+      "id": "nex-core",
+      "title": "NEX protocol core",
+      "status": "done",
+      "weight": 4,
+      "alpha": false,
+      "done": 100,
+      "description": "The NEX protocol core for Super Smash Bros. Ultimate: packet codecs, calls and streams. Written and covered by tests with a client simulator; it is not connected to the host.",
+      "verified": "Tests on our own data pass. It is not tested on a real console.",
+      "features": [
+        {
+          "title": "Packet codecs and RMC calls",
+          "status": "works"
+        },
+        {
+          "title": "Tests with a client simulator",
+          "status": "works"
+        },
+        {
+          "title": "Connecting to the host",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "infra",
+      "title": "Infrastructure: server, proxy, certificates",
+      "status": "progress",
+      "weight": 7,
+      "alpha": true,
+      "done": 85,
+      "description": "The server is deployed on a VPS under Docker: the reverse proxy and certificates work. Log masking and monitoring are not done yet.",
+      "verified": "The server answers over HTTPS; the project owner's console connects to it.",
+      "features": [
+        {
+          "title": "Server on a VPS under Docker",
+          "status": "works"
+        },
+        {
+          "title": "Reverse proxy and certificates",
+          "status": "works"
+        },
+        {
+          "title": "Log masking",
+          "status": "planned"
+        },
+        {
+          "title": "Monitoring",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "module-prototype",
+      "title": "Console module: prototype",
+      "status": "done",
+      "weight": 6,
+      "alpha": true,
+      "done": 100,
+      "description": "A system module for Atmosphère points the console's requests to the RunX servers. The code is open in the separate runx-module repository.",
+      "verified": "Build 0.2.25 was tested on the project owner's console on 26 December 2026.",
+      "features": [
+        {
+          "title": "Redirecting server names to RunX",
+          "status": "works"
+        },
+        {
+          "title": "Module log",
+          "status": "works"
+        }
+      ]
+    },
+    {
+      "id": "nex-sessions",
+      "title": "NEX game sessions",
+      "status": "progress",
+      "weight": 4,
+      "alpha": false,
+      "done": 50,
+      "description": "The NEX game session connection: WebSocket transport, handshake, tickets, address registration. Rooms, player matching and NAT traversal are not written, and the layer is not connected to the host.",
+      "verified": "Covered by tests with a client simulator, without a console.",
+      "features": [
+        {
+          "title": "Transport, handshake and tickets",
+          "status": "works"
+        },
+        {
+          "title": "Rooms and player matching",
+          "status": "planned"
+        },
+        {
+          "title": "NAT traversal",
+          "status": "planned"
+        },
+        {
+          "title": "Connecting the layer to the host",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "title": "RunX accounts and data storage",
+      "status": "progress",
+      "weight": 9,
+      "alpha": true,
+      "done": 55,
+      "description": "Registration, sign-in, tokens and device registration are written and covered by tests. Data lives in the process memory: PostgreSQL is not connected, and a server restart erases the accounts.",
+      "verified": "Registration, sign-in and tokens are covered by tests; sign-in and linking passed on the project owner's console.",
+      "features": [
+        {
+          "title": "Registration, sign-in and tokens",
+          "status": "works"
+        },
+        {
+          "title": "Device registration with a key pair",
+          "status": "works"
+        }
+      ]
+    },
+    {
+      "id": "system-layer",
+      "title": "Console system layer",
+      "status": "progress",
+      "weight": 9,
+      "alpha": true,
+      "done": 85,
+      "description": "The services the console goes through before online play: connection test, device confirmation, linking a RunX account to the console profile by a code, profile page, friends and subscription.",
+      "verified": "Tested on the project owner's console: connection test, device confirmation, linking by code, profile page, friends and subscription.",
+      "features": [
+        {
+          "title": "Connection test",
+          "status": "works"
+        },
+        {
+          "title": "Device confirmation",
+          "status": "works"
+        },
+        {
+          "title": "Linking a RunX account by code",
+          "status": "works"
+        },
+        {
+          "title": "Profile page, friends and subscription",
+          "status": "works"
+        },
+        {
+          "title": "System menus: single sign-on and web applets",
+          "status": "progress"
+        }
+      ]
+    },
+    {
+      "id": "first-launch",
+      "title": "First game launch on the console",
+      "status": "progress",
+      "weight": 7,
+      "alpha": true,
+      "done": 65,
+      "description": "Through RunX, Splatoon 3 enters the online lobby and starts match search. No match has been played yet: a second console is needed.",
+      "verified": "Entering the online lobby and match search were tested on the project owner's console on 26 December 2026.",
+      "features": [
+        {
+          "title": "Entering the Splatoon 3 online lobby",
+          "status": "works"
+        },
+        {
+          "title": "Match search starts",
+          "status": "works"
+        },
+        {
+          "title": "A played match",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "module-release",
+      "title": "Console module: working version",
+      "status": "progress",
+      "weight": 9,
+      "alpha": true,
+      "done": 20,
+      "description": "Installation on any console and a rollback guide are not ready: for now installation is for development only and is not supported on other people's consoles.",
+      "verified": "Tested only on the project owner's console.",
+      "features": [
+        {
+          "title": "Installation on any console",
+          "status": "planned"
+        },
+        {
+          "title": "Rollback guide",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "own-ca",
+      "title": "Scheme B: RunX's own certificate authority",
+      "status": "progress",
+      "weight": 5,
+      "alpha": true,
+      "done": 80,
+      "description": "The RunX server issues certificates for Nintendo domain names with its own root, the console trusts that root, and certificate verification stays on. It is not solved for web applets.",
+      "verified": "Tested on the project owner's console on 26 December 2026: Splatoon 3 accepts RunX certificates with verification on.",
+      "features": [
+        {
+          "title": "The RunX root in the console's certificate list",
+          "status": "works"
+        },
+        {
+          "title": "RunX certificates for NPLN names",
+          "status": "works"
+        },
+        {
+          "title": "Web applets",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "splatoon-match",
+      "title": "A Splatoon 3 match: a private battle and two consoles",
+      "status": "progress",
+      "weight": 9,
+      "alpha": true,
+      "done": 25,
+      "description": "The private battle room is created; work on the battle itself continues. There is no second console for testing.",
+      "verified": "The room is created on the server. The battle itself has not been tested on a console.",
+      "features": [
+        {
+          "title": "Private battle room",
+          "status": "progress"
+        },
+        {
+          "title": "Battle on two consoles",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "system-applets",
+      "title": "System applets: shop, news, Nintendo Switch Online",
+      "status": "planned",
+      "weight": 4,
+      "alpha": false,
+      "done": 15,
+      "description": "The shop, news and the Nintendo Switch Online app in place of the system ones. Most of the work lies ahead.",
+      "verified": "Nothing has been tested yet.",
+      "features": []
+    },
+    {
+      "id": "admin-panel",
+      "title": "Admin panel",
+      "status": "progress",
+      "weight": 3,
+      "alpha": true,
+      "done": 40,
+      "description": "Administrative API and audit. The code for linking an account to the console profile is issued through the panel.",
+      "verified": "The link code from the panel was tested on the project owner's console on 23 December 2026.",
+      "features": []
+    },
+    {
+      "id": "runx-link",
+      "title": "RunX Link: a one-click installer and simpler registration",
+      "status": "progress",
+      "weight": 8,
+      "alpha": true,
+      "done": 35,
+      "description": "The RunX Link homebrew on the console: signing in to a RunX account and linking by code work. There is no module installer yet.",
+      "verified": "Linking an account by code through RunX Link was tested on the project owner's console on 26 December 2026.",
+      "features": [
+        {
+          "title": "Linking an account by code",
+          "status": "works"
+        },
+        {
+          "title": "Module installer",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "presence-clock",
+      "title": "Profile presence and console clock",
+      "status": "planned",
+      "weight": 2,
+      "alpha": false,
+      "done": 20,
+      "description": "Profile presence statuses and console clock sync: without Nintendo's servers the time may not sync, and certificate verification depends on it.",
+      "verified": "Nothing has been tested yet.",
+      "features": []
+    },
+    {
+      "id": "website",
+      "title": "Project website",
+      "status": "progress",
+      "weight": 2,
+      "alpha": false,
+      "done": 80,
+      "description": "A static website in this repository: one page in Russian with a readiness gauge. Publishing to GitHub Pages is being set up.",
+      "verified": "The first version was published on 26 December 2026 on GitHub Pages",
+      "features": []
+    },
+    {
+      "id": "alpha-prep",
+      "title": "Preparing the public alpha test",
+      "status": "planned",
+      "weight": 12,
+      "alpha": true,
+      "done": 10,
+      "description": "Before the alpha test, documents are needed (rules, data policy), an installation and rollback guide, a second console for a match, and a lawyer's consultation.",
+      "verified": "Nothing has been tested yet.",
+      "features": [
+        {
+          "title": "Terms of use and data policy",
+          "status": "planned"
+        },
+        {
+          "title": "Installation and rollback guide",
+          "status": "planned"
+        },
+        {
+          "title": "A second console for a match",
+          "status": "planned"
+        },
+        {
+          "title": "Lawyer's consultation",
+          "status": "planned"
+        }
+      ]
+    }
+  ]
+}

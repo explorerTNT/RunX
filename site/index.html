@@ -8,10 +8,13 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0a0e16">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="alternate" hreflang="ru" href="index.html">
+  <link rel="alternate" hreflang="en" href="index.en.html">
+  <link rel="alternate" hreflang="x-default" href="index.html">
   <link rel="stylesheet" href="styles.css">
   <script src="main.js" defer></script>
 </head>
-<body>
+<body data-page="main">
   <a class="skip-link" href="#main">Перейти к содержимому</a>
 
   <!-- Спрайт SVG-иконок собственного рисунка. Иконки вставляются в текст через use. -->
@@ -50,17 +53,23 @@
           <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
           <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
         </svg>
-        <span class="brand__text">RunX <span class="brand__light">Network</span></span>
+        <span class="brand__text">RunX <span class="brand__light">Network</span><span class="brand__status">прототип</span></span>
       </a>
       <nav class="nav" aria-label="Разделы страницы">
         <a class="nav__link" href="#loading">Загрузка</a>
+        <a class="nav__link" href="#online">Кто онлайн</a>
         <a class="nav__link" href="#works">Что работает</a>
         <a class="nav__link" href="#roadmap">Дорожная карта</a>
         <a class="nav__link" href="#how">Как устроено</a>
         <a class="nav__link" href="#join">Подключение</a>
         <a class="nav__link" href="#faq">FAQ</a>
       </nav>
-      <span class="status-pill"><span class="status-pill__dot" aria-hidden="true"></span>Прототип</span>
+      <nav class="lang" aria-label="Язык">
+        <span class="lang__current" lang="ru" aria-current="true">Русский</span>
+        <span class="lang__sep" aria-hidden="true">|</span>
+        <a class="lang__link" href="index.en.html" hreflang="en" lang="en">English</a>
+      </nav>
+      <a class="btn btn--small btn--ghost header__register" href="register.html">Регистрация</a>
     </div>
   </header>
 
@@ -159,12 +168,69 @@
           </div>
         </div>
 
-        <p class="section__note" data-reveal>Полоса «Уже работает» это доля функций проекта, которые работают сейчас. «Готовность к релизу» учитывает все этапы дорожной карты: сумма «вес этапа × доля сделанного», делённая на сумму весов. Прогресс до публичной альфа-теста считается так же по этапам с пометкой «нужен для альфы» и написан под полосами. Это оценка по дорожной карте, а не обещание даты.</p>
+        <p class="section__note" data-reveal>Полоса «Уже работает» это доля функций проекта, которые работают сейчас. «Готовность к релизу» учитывает все этапы дорожной карты: сумма «вес этапа × доля сделанного», делённая на сумму весов. Прогресс до публичного альфа-теста считается так же по этапам с пометкой «нужен для альфы» и написан под полосами. Это оценка по дорожной карте, а не обещание даты.</p>
       </div>
     </section>
 
-    <!-- 3. Что уже работает: плитки строит main.js из поля features -->
-    <section class="section section--line" id="works" aria-labelledby="works-title">
+    <!-- 3. Кто онлайн: живой статус с сервера RunX, заполняет main.js -->
+    <section class="section section--line" id="online" aria-labelledby="online-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">Живой статус</p>
+          <h2 class="section__title" id="online-title">Кто онлайн</h2>
+          <p class="section__lead">Числа приходят с сервера RunX и обновляются каждые 30 секунд, пока вкладка открыта.</p>
+        </header>
+
+        <div class="online" id="online-box" data-reveal>
+          <div class="online__head">
+            <span class="online__state" id="online-state" role="status"></span>
+            <span class="online__updated" id="online-updated"></span>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent" id="stat-players">…</span></div>
+              <span class="stat__label">Игроков в комнатах</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent" id="stat-tickets">…</span></div>
+              <span class="stat__label">Ищут матч</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent-2" id="stat-consoles">…</span><span class="stat__of" id="stat-consoles-of"></span></div>
+              <span class="stat__label">Консолей в сети</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent-2" id="stat-accounts">…</span></div>
+              <span class="stat__label">Аккаунтов RunX</span>
+            </div>
+          </div>
+
+          <div class="online__lists" id="online-lists" hidden>
+            <div class="online__list">
+              <h3 class="online__list-title">Комнаты</h3>
+              <ul class="online__items" id="online-rooms" role="list"></ul>
+            </div>
+            <div class="online__list">
+              <h3 class="online__list-title">Поиск матча</h3>
+              <ul class="online__items" id="online-searching" role="list"></ul>
+            </div>
+          </div>
+
+          <noscript>
+            <p class="notice"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-alert" href="#i-alert"/></svg><span>Живой статус показывает скрипт: без JavaScript числа недоступны.</span></p>
+          </noscript>
+
+          <div class="online__notes">
+            <p>Этот блок запрашивает сервер RunX, поэтому сервер видит адрес посетителя, как у любого сайта.</p>
+            <p>Цифры общие, без имён игроков.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Что уже работает: плитки строит main.js из поля features -->
+    <section class="section" id="works" aria-labelledby="works-title">
       <div class="container">
         <header class="section__head" data-reveal>
           <p class="eyebrow">Статус</p>
@@ -172,12 +238,12 @@
           <p class="section__lead">Только то, что действительно работает. Остальное честно помечено: в работе или запланировано. «Проверено на консоли владельца проекта» значит, что проверка шла на настоящей консоли, а не только в тестах.</p>
         </header>
         <div class="tiles" id="features"></div>
-        <p class="empty" id="features-empty" hidden>Плитки строятся из файла progress.json. Пока файл не загрузился, посмотрите его в репозитории.</p>
+        <p class="empty" id="features-empty" hidden>Плитки строятся из файла <a href="https://github.com/explorerTNT/RunX/blob/main/site/progress.json">progress.json</a>. Пока файл не загрузился, посмотрите его в репозитории.</p>
       </div>
     </section>
 
-    <!-- 4. Дорожная карта: карточки строит main.js из массива stages -->
-    <section class="section" id="roadmap" aria-labelledby="roadmap-title">
+    <!-- 5. Дорожная карта: карточки строит main.js из массива stages -->
+    <section class="section section--line" id="roadmap" aria-labelledby="roadmap-title">
       <div class="container">
         <header class="section__head" data-reveal>
           <p class="eyebrow">Этапы</p>
@@ -185,12 +251,12 @@
           <p class="section__lead">Полоса на карточке показывает долю сделанного внутри этапа. Этапы идут в том порядке, в котором они лежат в progress.json.</p>
         </header>
         <ol class="timeline" id="stages" role="list"></ol>
-        <p class="empty" id="stages-empty" hidden>Карточки строятся из файла progress.json. Пока файл не загрузился, посмотрите его в репозитории.</p>
+        <p class="empty" id="stages-empty" hidden>Карточки строятся из файла <a href="https://github.com/explorerTNT/RunX/blob/main/site/progress.json">progress.json</a>. Пока файл не загрузился, посмотрите его в репозитории.</p>
       </div>
     </section>
 
-    <!-- 5. Как это устроено -->
-    <section class="section section--line" id="how" aria-labelledby="how-title">
+    <!-- 6. Как это устроено -->
+    <section class="section" id="how" aria-labelledby="how-title">
       <div class="container">
         <header class="section__head" data-reveal>
           <p class="eyebrow">Как это устроено</p>
@@ -224,8 +290,8 @@
       </div>
     </section>
 
-    <!-- 6. Как подключиться -->
-    <section class="section" id="join" aria-labelledby="join-title">
+    <!-- 7. Как подключиться -->
+    <section class="section section--line" id="join" aria-labelledby="join-title">
       <div class="container">
         <header class="section__head" data-reveal>
           <p class="eyebrow">Как подключиться<span class="badge">Скоро</span></p>
@@ -237,7 +303,8 @@
             <span class="step__num" aria-hidden="true">01</span>
             <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-user" href="#i-user"/></svg>
             <h3 class="step__title">Создать аккаунт RunX</h3>
-            <p class="step__text">Регистрация с игровым ником. Nintendo Account не нужен.</p>
+            <p class="step__text">Регистрация с игровым ником и адресом электронной почты. Почта обязательная: через неё будет восстанавливаться пароль. Nintendo Account не нужен.</p>
+            <p class="step__more"><a class="btn btn--small btn--ghost" href="register.html">Создать аккаунт</a></p>
           </li>
           <li class="step">
             <span class="step__num" aria-hidden="true">02</span>
@@ -265,8 +332,8 @@
       </div>
     </section>
 
-    <!-- 7. FAQ -->
-    <section class="section section--line" id="faq" aria-labelledby="faq-title">
+    <!-- 8. FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
       <div class="container">
         <header class="section__head" data-reveal>
           <p class="eyebrow">FAQ</p>
@@ -286,10 +353,6 @@
             <div class="faq__answer"><p>Неизвестен. RunX ничего не отправляет серверам Nintendo, но проект не изучал риск блокировки консоли или аккаунта Nintendo и не даёт гарантий. Решение пользоваться прошивкой и домашними программами вы принимаете сами.</p></div>
           </details>
           <details>
-            <summary>Проверяет ли RunX лицензию на игру?</summary>
-            <div class="faq__answer"><p>Нет. Использование собственных законных копий игр это правило пользования RunX, а не техническая гарантия. Сервер не проверяет лицензионность копий и не собирает серийные номера консолей.</p></div>
-          </details>
-          <details>
             <summary>Законно ли это?</summary>
             <div class="faq__answer"><p>Проект не использует ключи, сертификаты и данные Nintendo и распространяется по открытой лицензии GPL-3.0. Юридическую оценку может дать только юрист. Владелец проекта сверяет нормы права самостоятельно, но это не юридическое заключение; до публичного теста запланирована консультация юриста.</p></div>
           </details>
@@ -302,7 +365,7 @@
     </section>
   </main>
 
-  <!-- 8. Подвал -->
+  <!-- 9. Подвал -->
   <footer class="footer">
     <div class="container">
       <div class="footer__grid">

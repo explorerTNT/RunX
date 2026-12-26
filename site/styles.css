@@ -366,6 +366,22 @@ button {
   font-size: 14px;
 }
 
+/* На время запроса кнопка блокируется. */
+.btn[disabled] {
+  cursor: progress;
+  opacity: 0.65;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Ссылка в шапке на текущую страницу: выглядит как кнопка, но не нажимается. */
+.btn.is-current {
+  cursor: default;
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .notice {
   display: flex;
   align-items: flex-start;
@@ -494,6 +510,7 @@ button {
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  line-height: 1.15;
   text-decoration: none;
 }
 
@@ -507,6 +524,18 @@ button {
   color: var(--muted);
 }
 
+/* Статус проекта строкой под названием: место в шапке не тратится. */
+.brand__status {
+  display: block;
+  margin-top: 1px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
 .nav {
   display: flex;
   flex: 1 1 auto;
@@ -516,7 +545,7 @@ button {
 
 .nav__link {
   display: inline-block;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 10px;
   color: var(--muted);
   font-size: 14px;
@@ -536,42 +565,50 @@ button {
   background: rgba(255, 255, 255, 0.08);
 }
 
-.status-pill {
+/* Переключатель языка: текущий язык текстом, второй ссылкой на парную страницу. */
+.lang {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  margin: 8px;
-  padding: 7px 12px;
-  border: 1px solid var(--accent-line);
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  margin: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.status-pill__dot {
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: pulse 2.2s ease-in-out infinite;
+.lang__current {
+  color: var(--text);
 }
 
-/* На телефоне меню переходит во вторую строку и листается по горизонтали. */
-@media (max-width: 860px) {
+.lang__sep {
+  margin: 0 8px;
+  color: var(--muted-2);
+}
+
+.lang__link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.lang__link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.header__register {
+  flex: none;
+  margin: 8px 8px 8px 0;
+  text-decoration: none;
+}
+
+/* До этой ширины меню не помещается в одну строку с остальным и переходит во вторую. */
+@media (max-width: 1179px) {
   html {
     scroll-padding-top: 116px;
   }
 
   .section {
     scroll-margin-top: 116px;
-  }
-
-  .header__inner {
-    padding-top: 6px;
   }
 
   .nav {
@@ -589,12 +626,36 @@ button {
     display: none;
   }
 
-  .nav__link {
-    padding: 6px 10px;
+  .header__register {
+    margin-left: auto;
+  }
+}
+
+/* На телефоне переключатель языка встаёт в строку меню, меню листается по горизонтали. */
+@media (max-width: 600px) {
+  .header__inner {
+    padding-top: 6px;
   }
 
-  .status-pill {
-    margin-left: auto;
+  .brand__status {
+    display: none;
+  }
+
+  .lang {
+    order: 3;
+    flex: 0 0 auto;
+    margin: 0 0 10px;
+  }
+
+  .nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 0 10px -10px;
+    padding: 0;
+  }
+
+  .nav__link {
+    padding: 6px 8px;
   }
 }
 
@@ -1448,6 +1509,10 @@ button {
   line-height: 1.6;
 }
 
+.step__more {
+  margin-top: 14px;
+}
+
 .section .notice {
   margin-top: 24px;
 }
@@ -1603,6 +1668,404 @@ button {
 
 @media (max-width: 760px) {
   .footer__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 11a. Кто онлайн ---------- */
+
+.online {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  padding: clamp(22px, 4vw, 44px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)), var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.online__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.online__state {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.online__dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.online__state--live {
+  color: var(--accent);
+}
+
+.online__state--live .online__dot {
+  animation: pulse 2.2s ease-in-out infinite;
+}
+
+.online__state--loading {
+  color: var(--accent-2);
+}
+
+.online__state .icon {
+  margin-right: 10px;
+}
+
+.online__updated {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.online__updated:empty {
+  display: none;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-gap: 14px;
+  gap: 14px;
+}
+
+.stat {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.stat__number {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.stat__value {
+  font-size: 40px;
+  font-size: clamp(40px, 5vw, 60px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__value--accent {
+  color: var(--accent);
+}
+
+.stat__value--accent-2 {
+  color: var(--accent-2);
+}
+
+.stat__of {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.online.is-off .stat__value {
+  color: var(--muted-2);
+}
+
+.stat__label {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.online__lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-gap: 16px;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.online__list {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.online__list-title {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.online__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  /* Сырое имя конфигурации лежит в подсказке title, курсор подсказывает на неё. */
+  cursor: help;
+}
+
+.online__item:first-child {
+  border-top: 0;
+}
+
+.online__name {
+  font-weight: 700;
+}
+
+.online__count {
+  flex: none;
+  margin-left: 12px;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.online__empty {
+  padding: 4px 0 0;
+  color: var(--muted);
+}
+
+.online__notes {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.online .notice {
+  margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .online__lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 11b. Страница регистрации ---------- */
+
+.auth {
+  padding: 40px 0 64px;
+  padding: clamp(32px, 6vw, 72px) 0 clamp(48px, 7vw, 96px);
+}
+
+.auth__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-gap: 24px;
+  gap: 24px;
+  align-items: start;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.auth__card {
+  padding: 28px;
+  padding: clamp(22px, 4vw, 40px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)), var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.auth__title {
+  margin: 12px 0 14px;
+  font-size: 32px;
+  font-size: clamp(30px, 4.4vw, 44px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.auth__lead {
+  color: var(--muted);
+}
+
+.auth__card .notice {
+  margin-top: 20px;
+}
+
+.field {
+  margin-top: 22px;
+}
+
+.field label {
+  display: block;
+  font-weight: 700;
+}
+
+/* Отметка обязательного поля. */
+.field__req {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--accent-2-line);
+  box-shadow: 0 0 0 3px var(--accent-2-soft);
+}
+
+.field__hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.form__message {
+  margin-top: 22px;
+}
+
+.form__submit {
+  width: 100%;
+  margin-top: 24px;
+  justify-content: center;
+}
+
+.auth__success-title {
+  margin: 24px 0 10px;
+  color: var(--accent);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.auth__steps {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.auth__steps li {
+  position: relative;
+  padding: 12px 0 12px 44px;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.auth__steps li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  top: 12px;
+  left: 0;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.auth__notes {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.auth__notes-title {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.notes li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.notes .icon {
+  margin: 3px 12px 0 0;
+  color: var(--accent-2);
+}
+
+.notes strong {
+  color: var(--text);
+}
+
+.auth__back {
+  margin-top: 16px;
+  font-size: 15px;
+}
+
+@media (max-width: 860px) {
+  .auth__grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunX Network: your own servers for online play on Nintendo Switch with Atmosphère</title>
+  <meta name="description" content="RunX Network: an open project of independent servers for network play on Nintendo Switch with Atmosphère. A prototype in development: no matches have been played through RunX yet, and there is no public server yet.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0e16">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="alternate" hreflang="ru" href="index.html">
+  <link rel="alternate" hreflang="en" href="index.en.html">
+  <link rel="alternate" hreflang="x-default" href="index.html">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body data-page="main">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Sprite of hand-drawn SVG icons. Icons are placed in the text through use. -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-progress" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 12l4.2-4.2"/></symbol>
+    <symbol id="i-planned" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5V7M16 2.5V7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></symbol>
+    <symbol id="i-spinner" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 2.5h8.5L20 7v14.5H7z"/><path d="M10.5 6v3M14 6v3"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="7" rx="2"/><rect x="3" y="13.5" width="18" height="7" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 16v5.5"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M6.5 7h11a4.5 4.5 0 0 1 4.5 4.5v3a3 3 0 0 1-5.1 2.1L15 14.5H9L7.1 16.6A3 3 0 0 1 2 14.5v-3A4.5 4.5 0 0 1 6.5 7z"/><path d="M8 10.5v3M6.5 12h3"/><path d="M15.5 11.5h.01M17.5 13.5h.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 20.5h15"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 6.5L3 12l5.5 5.5"/><path d="M15.5 6.5L21 12l-5.5 5.5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.5h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.3-3 8.2-7.5 9.5-4.5-1.3-7.5-5.2-7.5-9.5V6z"/><path d="M9 12l2 2 4-4.5"/></symbol>
+  </svg>
+
+  <!-- Live background: grid and glow in pure CSS, particles are drawn by main.js -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg__grid"></div>
+    <div class="bg__glow bg__glow--a"></div>
+    <div class="bg__glow bg__glow--b"></div>
+    <canvas class="bg__particles" id="particles"></canvas>
+  </div>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a class="brand" href="#top" aria-label="RunX Network, back to top">
+        <svg class="brand__mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand__text">RunX <span class="brand__light">Network</span><span class="brand__status">prototype</span></span>
+      </a>
+      <nav class="nav" aria-label="Page sections">
+        <a class="nav__link" href="#loading">Loading</a>
+        <a class="nav__link" href="#online">Who is online</a>
+        <a class="nav__link" href="#works">What works</a>
+        <a class="nav__link" href="#roadmap">Roadmap</a>
+        <a class="nav__link" href="#how">How it works</a>
+        <a class="nav__link" href="#join">Join</a>
+        <a class="nav__link" href="#faq">FAQ</a>
+      </nav>
+      <nav class="lang" aria-label="Language">
+        <a class="lang__link" href="index.html" hreflang="ru" lang="ru">Русский</a>
+        <span class="lang__sep" aria-hidden="true">|</span>
+        <span class="lang__current" lang="en" aria-current="true">English</span>
+      </nav>
+      <a class="btn btn--small btn--ghost header__register" href="register.en.html">Register</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. First screen -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__text">
+          <p class="pill rise" style="--i: 0"><span class="pill__dot" aria-hidden="true"></span>Status: prototype, in development</p>
+          <h1 class="hero__title rise" style="--i: 1" id="hero-title">
+            <span class="grad">Run<span class="hero__x">X</span></span>
+            <span class="hero__thin grad">Network</span>
+          </h1>
+          <p class="hero__lead rise" style="--i: 2">Your own servers for online play on Nintendo Switch with Atmosphère.</p>
+          <p class="hero__text-p rise" style="--i: 3">An open project: the console talks only to RunX servers and never contacts Nintendo's servers. No matches have been played through RunX yet, and there is no shared public server yet.</p>
+          <div class="hero__actions rise" style="--i: 4">
+            <a class="btn btn--primary" href="#roadmap"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-map" href="#i-map"/></svg>Roadmap</a>
+            <a class="btn btn--ghost" href="https://github.com/explorerTNT/RunX" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-code" href="#i-code"/></svg>Source code<span class="visually-hidden"> (opens in a new tab)</span></a>
+          </div>
+          <ul class="hero__chips rise" style="--i: 5" role="list" aria-label="Project at a glance">
+            <li>Open source, GPL-3.0</li>
+            <li>Non-commercial</li>
+            <li>No analytics or cookies</li>
+          </ul>
+          <p class="notice rise" style="--i: 6"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-info" href="#i-info"/></svg><span>RunX Network is not a Nintendo product and is not affiliated with Nintendo Co., Ltd.</span></p>
+        </div>
+
+        <div class="hero-card rise" style="--i: 3" aria-hidden="true">
+          <div class="hero-card__mark">
+            <svg viewBox="0 0 32 32" width="116" height="116" focusable="false">
+              <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="hero-card__status">Prototype<span class="cursor"></span></div>
+          <div class="hero-card__sub">in development</div>
+          <ul class="hero-card__log">
+            <li><span class="label">RunX server</span><span class="dots"></span><span class="val val--2">in progress</span></li>
+            <li><span class="label">Module</span><span class="dots"></span><span class="val">tested by the owner</span></li>
+            <li><span class="label">Splatoon 3</span><span class="dots"></span><span class="val val--1">enters the online lobby</span></li>
+            <li><span class="label">First match</span><span class="dots"></span><span class="val">not played yet</span></li>
+            <li><span class="label">Public server</span><span class="dots"></span><span class="val">none</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Loading screen: percentages are calculated by main.js from progress.en.json -->
+    <section class="section" id="loading" aria-labelledby="loading-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">Loading screen</p>
+          <h2 class="section__title" id="loading-title">How far along the project is</h2>
+          <p class="section__lead">Two bars, like a game loading screen. The percentages are calculated in the browser from progress.en.json.</p>
+        </header>
+
+        <div class="loader" id="loader" data-reveal>
+          <div class="loader__head">
+            <span class="loader__label"><svg class="icon icon--spin" aria-hidden="true" focusable="false"><use xlink:href="#i-spinner" href="#i-spinner"/></svg>Loading RunX</span>
+            <span class="loader__updated" id="loader-updated"></span>
+          </div>
+
+          <div class="meter meter--release" id="meter-release">
+            <div class="meter__top">
+              <span class="meter__name" id="release-name">Working now</span>
+              <span class="meter__hint">share of project features</span>
+              <span class="meter__value" id="release-value" aria-hidden="true">n/a</span>
+            </div>
+            <div class="meter__track" id="release-bar" role="progressbar" aria-labelledby="release-name" aria-valuemin="0" aria-valuemax="100">
+              <div class="meter__fill"></div>
+            </div>
+          </div>
+
+          <div class="meter meter--alpha" id="meter-alpha">
+            <div class="meter__top">
+              <span class="meter__name" id="alpha-name">Release <span class="nowrap">readiness</span></span>
+              <span class="meter__hint">all roadmap stages</span>
+              <span class="meter__value" id="alpha-value" aria-hidden="true">n/a</span>
+            </div>
+            <div class="meter__track" id="alpha-bar" role="progressbar" aria-labelledby="alpha-name" aria-valuemin="0" aria-valuemax="100">
+              <div class="meter__fill"></div>
+            </div>
+          </div>
+
+          <div class="loader__status" id="data-status" role="status" aria-live="polite">
+            <p class="loader__pending">Loading progress data…</p>
+          </div>
+          <noscript>
+            <p class="notice"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-alert" href="#i-alert"/></svg><span>Calculating the percentages needs JavaScript: they are calculated in the browser from the file <a href="progress.en.json">progress.en.json</a>.</span></p>
+          </noscript>
+
+          <div class="loader__foot" id="loader-foot" hidden>
+            <p id="loader-note"></p>
+            <p class="loader__meta" id="loader-meta"></p>
+          </div>
+        </div>
+
+        <p class="section__note" data-reveal>The “Working now” bar is the share of project features that work today. “Release readiness” covers every roadmap stage: the sum of “stage weight × share done”, divided by the total weight. Progress to the public alpha test is calculated the same way over the stages marked “needed for alpha” and is written under the bars. It is an estimate against the roadmap, not a promise of a date.</p>
+      </div>
+    </section>
+    <!-- 3. Who is online: live status from the RunX server, filled by main.js -->
+    <section class="section section--line" id="online" aria-labelledby="online-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">Live status</p>
+          <h2 class="section__title" id="online-title">Who is online</h2>
+          <p class="section__lead">The numbers come from the RunX server and refresh every 30 seconds while the tab is open.</p>
+        </header>
+
+        <div class="online" id="online-box" data-reveal>
+          <div class="online__head">
+            <span class="online__state" id="online-state" role="status"></span>
+            <span class="online__updated" id="online-updated"></span>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent" id="stat-players">…</span></div>
+              <span class="stat__label">Players in rooms</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent" id="stat-tickets">…</span></div>
+              <span class="stat__label">Searching for a match</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent-2" id="stat-consoles">…</span><span class="stat__of" id="stat-consoles-of"></span></div>
+              <span class="stat__label">Consoles online</span>
+            </div>
+            <div class="stat">
+              <div class="stat__number"><span class="stat__value stat__value--accent-2" id="stat-accounts">…</span></div>
+              <span class="stat__label">RunX accounts</span>
+            </div>
+          </div>
+
+          <div class="online__lists" id="online-lists" hidden>
+            <div class="online__list">
+              <h3 class="online__list-title">Rooms</h3>
+              <ul class="online__items" id="online-rooms" role="list"></ul>
+            </div>
+            <div class="online__list">
+              <h3 class="online__list-title">Match search</h3>
+              <ul class="online__items" id="online-searching" role="list"></ul>
+            </div>
+          </div>
+
+          <noscript>
+            <p class="notice"><svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-alert" href="#i-alert"/></svg><span>The live status is shown by a script: without JavaScript the numbers are unavailable.</span></p>
+          </noscript>
+
+          <div class="online__notes">
+            <p>This block asks the RunX server, so the server sees the visitor's address like any website does.</p>
+            <p>The numbers are totals only, with no player names.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. What works: tiles are built by main.js from the features field -->
+    <section class="section" id="works" aria-labelledby="works-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">Status</p>
+          <h2 class="section__title" id="works-title">What works today</h2>
+          <p class="section__lead">Only what really works. Everything else is labelled honestly: in progress or planned. “Tested on the project owner's console” means the check ran on a real console, not only in tests.</p>
+        </header>
+        <div class="tiles" id="features"></div>
+        <p class="empty" id="features-empty" hidden>The tiles are built from the file <a href="https://github.com/explorerTNT/RunX/blob/main/site/progress.en.json">progress.en.json</a>. Until the file loads, you can look at it in the repository.</p>
+      </div>
+    </section>
+
+    <!-- 5. Roadmap: cards are built by main.js from the stages array -->
+    <section class="section section--line" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">Stages</p>
+          <h2 class="section__title" id="roadmap-title">Roadmap</h2>
+          <p class="section__lead">The bar on a card shows the share completed within the stage. Stages follow the order they have in progress.en.json.</p>
+        </header>
+        <ol class="timeline" id="stages" role="list"></ol>
+        <p class="empty" id="stages-empty" hidden>The cards are built from the file <a href="https://github.com/explorerTNT/RunX/blob/main/site/progress.en.json">progress.en.json</a>. Until the file loads, you can look at it in the repository.</p>
+      </div>
+    </section>
+
+    <!-- 6. How it works -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">How it works</p>
+          <h2 class="section__title" id="how-title">Account, module, server</h2>
+          <p class="section__lead">Three steps: a RunX account, a module on the SD card, and RunX servers instead of Nintendo's servers.</p>
+        </header>
+        <ol class="steps" role="list" data-reveal>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">01</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-user" href="#i-user"/></svg>
+            <h3 class="step__title">RunX account</h3>
+            <p class="step__text">Your own account with a gaming nickname. It is linked to the console profile by a code, with no computer: the RunX Link homebrew does it right on the console.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">02</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-card" href="#i-card"/></svg>
+            <h3 class="step__title">Module on the SD card</h3>
+            <p class="step__text">A system module for Atmosphère points the console's requests to the RunX servers. Certificate verification stays on: the console trusts certificates from RunX's own certificate authority.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">03</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-server" href="#i-server"/></svg>
+            <h3 class="step__title">RunX servers instead of Nintendo's servers</h3>
+            <p class="step__text">The console talks only to RunX and sends nothing to Nintendo. The server is written in C# on .NET, and its code is open. During development each participant runs their own server.</p>
+          </li>
+        </ol>
+        <div class="notice" data-reveal>
+          <svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-info" href="#i-info"/></svg>
+          <p><strong>Installation is for development only for now.</strong> There is no one-click installer or a tested rollback guide yet, so installation on other people's consoles is not supported. The scheme with RunX's own certificate authority has been tested only on the project owner's console.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. How to join -->
+    <section class="section section--line" id="join" aria-labelledby="join-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">How to join<span class="badge">Coming soon</span></p>
+          <h2 class="section__title" id="join-title">The public <span class="nowrap">alpha test</span> is not open yet</h2>
+          <p class="section__lead">A plan of four steps. There is no date yet: first come the installer, a rollback guide, documents, and a match test on two consoles.</p>
+        </header>
+        <ol class="steps steps--4" role="list" data-reveal>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">01</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-user" href="#i-user"/></svg>
+            <h3 class="step__title">Create a RunX account</h3>
+            <p class="step__text">Registration with a gaming nickname and an email address. The email is required: it will be used for password recovery. A Nintendo Account is not needed.</p>
+            <p class="step__more"><a class="btn btn--small btn--ghost" href="register.en.html">Create an account</a></p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">02</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-download" href="#i-download"/></svg>
+            <h3 class="step__title">Install the module through RunX Link</h3>
+            <p class="step__text">An installer in a couple of clicks, from the SD card. For now the module is installed by hand and for development only.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">03</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-plug" href="#i-plug"/></svg>
+            <h3 class="step__title">Check the connection</h3>
+            <p class="step__text">The console passes the system checks, and the RunX account is linked to the console profile.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">04</span>
+            <svg class="icon step__icon" aria-hidden="true" focusable="false"><use xlink:href="#i-gamepad" href="#i-gamepad"/></svg>
+            <h3 class="step__title">Play</h3>
+            <p class="step__text">The first goal: a private battle in Splatoon 3 on two consoles. No match has been played yet.</p>
+          </li>
+        </ol>
+        <div class="notice notice--soft" data-reveal>
+          <svg class="icon" aria-hidden="true" focusable="false"><use xlink:href="#i-clock" href="#i-clock"/></svg>
+          <p>Follow the <a href="https://github.com/explorerTNT/RunX" target="_blank" rel="noopener noreferrer">RunX repository<span class="visually-hidden"> (opens in a new tab)</span></a>: the start of the alpha test will be announced there.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="eyebrow">FAQ</p>
+          <h2 class="section__title" id="faq-title">Common questions</h2>
+        </header>
+        <div class="faq" data-reveal>
+          <details>
+            <summary>Do I have to pay?</summary>
+            <div class="faq__answer"><p>No. The project is non-commercial: access to RunX is free and gives no paid features, statuses or perks. There is one developer so far, and participation is voluntary.</p></div>
+          </details>
+          <details>
+            <summary>Do I need a computer?</summary>
+            <div class="faq__answer"><p>The goal of the project is that you don't. Today an account can already be created and linked to the console profile by a code right on the console, with the RunX Link homebrew. But for now the module is copied to the SD card by hand, from a computer, and for development only. A one-click installer is on the roadmap.</p></div>
+          </details>
+          <details>
+            <summary>Is there a risk of a ban from Nintendo?</summary>
+            <div class="faq__answer"><p>Unknown. RunX sends nothing to Nintendo's servers, but the project has not studied the risk of a console or Nintendo Account ban and gives no guarantees. The decision to use custom firmware and homebrew is yours.</p></div>
+          </details>
+          <details>
+            <summary>Is this legal?</summary>
+            <div class="faq__answer"><p>The project does not use Nintendo keys, certificates or data and is distributed under the open license GPL-3.0. Only a lawyer can give a legal opinion. The project owner checks the applicable rules personally, but that is not a legal opinion; a lawyer's consultation is planned before the public test.</p></div>
+          </details>
+          <details>
+            <summary>How can I help?</summary>
+            <div class="faq__answer"><p>The project is volunteer-run. Issues labeled <a href="https://github.com/explorerTNT/RunX/labels/documentation" target="_blank" rel="noopener noreferrer">documentation<span class="visually-hidden"> (opens in a new tab)</span></a> are a good place to start: translations and texts. Small, verified changes are worth more than large ones: only the project owner can test on a real console.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 9. Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <a class="brand" href="#top" aria-label="RunX Network, back to top">
+            <svg class="brand__mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
+              <rect x="2" y="2" width="28" height="28" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M10.5 10.5l11 11" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M21.5 10.5l-11 11" stroke="var(--accent-2)" stroke-width="3.6" stroke-linecap="round"/>
+            </svg>
+            <span class="brand__text">RunX <span class="brand__light">Network</span></span>
+          </a>
+          <p class="footer__text">Independent servers for network play on Nintendo Switch with Atmosphère. A prototype in development: no matches have been played yet, and there is no public server yet.</p>
+        </div>
+        <nav class="footer__col" aria-label="Source code">
+          <h2 class="footer__title">Source code</h2>
+          <ul class="footer__list" role="list">
+            <li><a href="https://github.com/explorerTNT/RunX" target="_blank" rel="noopener noreferrer">RunX server, GPL-3.0<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+            <li><a href="https://github.com/explorerTNT/runx-module" target="_blank" rel="noopener noreferrer">Console module runx-module, GPL-2.0<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          </ul>
+        </nav>
+        <div class="footer__col">
+          <h2 class="footer__title">Project</h2>
+          <ul class="footer__list" role="list">
+            <li><a href="#roadmap">Roadmap</a></li>
+            <li>License GPL-3.0</li>
+            <li>Documentation is maintained in Russian; <a href="https://github.com/explorerTNT/RunX/blob/main/README.en.md">README.en.md</a> has a short summary of it</li>
+            <li>No analytics, trackers or cookies</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__disclaimer">
+        <p><strong>RunX Network is not a Nintendo product and is not affiliated with Nintendo Co., Ltd.</strong> The project is not sponsored or endorsed by Nintendo. Nintendo Switch and game titles are mentioned only to indicate compatibility; all trademarks belong to their owners.</p>
+        <p>RunX Network is a working name; it has not been checked against trademarks or domains.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
