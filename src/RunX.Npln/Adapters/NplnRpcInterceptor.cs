@@ -15,6 +15,9 @@ public sealed class NplnRpcInterceptor(NplnTenant tenant, NplnTokenIssuer tokens
 {
     public const string TypeHeader = "npln-grpc-type";
 
+    /// <summary>Служба, для которой заголовок тенанта не обязателен: см. <see cref="IsOwnTenant"/>.</summary>
+    private static readonly string GamesyncService = "/" + Nn.Npln.Gamesync.V1.Gamesync.Descriptor.FullName + "/";
+
     public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(TRequest request, ServerCallContext context, UnaryServerMethod<TRequest, TResponse> continuation) =>
         await HandleAsync(context, "Unary", () => continuation(request, context)).ConfigureAwait(false);
 
@@ -56,7 +59,7 @@ public sealed class NplnRpcInterceptor(NplnTenant tenant, NplnTokenIssuer tokens
     {
         var headers = context.RequestHeaders;
         var tenantId = headers.GetValue("npln-tenant-id");
-        if (!string.Equals(tenantId, tenant.Id, StringComparison.OrdinalIgnoreCase))
+        if (!IsOwnTenant(tenantId, context.Method))
         {
             throw NplnErrors.Unimplemented(context.Method);
         }
@@ -65,6 +68,16 @@ public sealed class NplnRpcInterceptor(NplnTenant tenant, NplnTokenIssuer tokens
 
         await context.WriteResponseHeadersAsync(new Metadata { { TypeHeader, kind } }).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Заголовок тенанта обязателен во всех службах, кроме обмена сигналами: для неё игра открывает второе
+    /// соединение по адресу из документа сессии и заголовок не посылает. Проверено на настоящей консоли
+    /// 26 декабря 2026: с обязательным заголовком комната частного боя создавалась, а игра получала
+    /// «метод не реализован» и код 2321-4992. Чужое значение заголовка отвергается и там.
+    /// </summary>
+    private bool IsOwnTenant(string? tenantId, string method) =>
+        string.Equals(tenantId, tenant.Id, StringComparison.OrdinalIgnoreCase)
+        || (string.IsNullOrEmpty(tenantId) && method.StartsWith(GamesyncService, StringComparison.Ordinal));
 
     private NplnCall? ReadCaller(Metadata headers, NplnTenant tenant)
     {

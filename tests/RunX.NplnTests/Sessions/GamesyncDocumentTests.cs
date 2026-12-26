@@ -63,6 +63,33 @@ public sealed class GamesyncDocumentTests
         Assert.Equal(StatusCode.Unauthenticated, stale?.StatusCode);
     }
 
+    /// <summary>
+    /// Настоящая консоль открывает для службы обмена сигналами второе соединение по адресу из документа сессии
+    /// и не посылает заголовок тенанта (проверка на консоли 26 декабря 2026: с обязательным заголовком игра
+    /// получала «метод не реализован» и код 2321-4992). В остальных службах заголовок остаётся обязательным,
+    /// чужое значение отвергается и здесь.
+    /// </summary>
+    [Fact]
+    public async Task IssueToken_NeedsNoTenantHeader_ButRejectsAForeignTenant()
+    {
+        await using var host = await SessionTestHost.StartAsync();
+        using var channel = host.CreateChannel();
+        var gamesync = new Gamesync.GamesyncClient(channel);
+        var seat = SessionTestRooms.SeatOf(await SessionTestRooms.CreateAsync(channel, host.Host));
+
+        using var bare = gamesync.IssueTokenAsync(new IssueTokenRequest { UserSession = seat.UserSessionName, MatchmakingIdToken = seat.IdToken });
+        Assert.Equal(seat.UserSessionName, (await bare).Token.UserSession);
+
+        var foreign = await SessionTestRooms.FailureAsync(async () => await gamesync.IssueTokenAsync(
+            new IssueTokenRequest { UserSession = seat.UserSessionName, MatchmakingIdToken = seat.IdToken },
+            new Metadata { { "npln-tenant-id", "another-tenant" } }));
+        Assert.Equal(StatusCode.Unimplemented, foreign?.StatusCode);
+
+        var sessions = new GameSessionService.GameSessionServiceClient(channel);
+        var missingElsewhere = await SessionTestRooms.FailureAsync(async () => await sessions.ListUserSessionsAsync(new ListUserSessionsRequest()));
+        Assert.Equal(StatusCode.Unimplemented, missingElsewhere?.StatusCode);
+    }
+
     [Fact]
     public async Task ReadDocuments_ListDocuments_AndQueryCollectionIds_ServeStoredDocuments()
     {
