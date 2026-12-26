@@ -1,7 +1,6 @@
 {
-	# Игра Splatoon 3 строит защищённое соединение собственной реализацией и называет именем сервера
-	# тенант Nintendo, для которого публичного сертификата не существует. Неизвестное имя получает
-	# запасной сертификат RunX: соединение устанавливается с обычным сертификатом проекта.
+	# Запасной сертификат для неизвестных имён: соединение, для которого нет своего сертификата,
+	# получает обычный публичный сертификат RunX.
 	fallback_sni {$RUNX_DOMAIN}
 }
 
@@ -18,6 +17,39 @@
 	header Pragma no-cache
 	header Expires "{time.now.http}"
 	header X-Organization Nintendo
+}
+
+# Схема B (решение владельца проекта от 26 декабря 2026): имена серверов NPLN получают сертификат
+# RunX, подписанный собственным корнем RunX. Корень консоли передаёт модуль RunX: он дописывает его
+# в список корневых сертификатов, который служба ssl отдаёт игре. Игра проверяет сертификат сама,
+# без замены имени и без патчей игры.
+# Маска имени в Caddy закрывает ровно одну метку, поэтому имя тенанта записано точно.
+(nintendo_tls_cert) {
+	tls /srv/runx-ca/nintendo-fullchain.pem /srv/runx-ca/nintendo-key.pem
+}
+
+https://t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net, https://*.t.npln.srv.nintendo.net, https://*.lp1.t.npln.srv.nintendo.net, https://*.npln.srv.nintendo.net, https://gamesync.npln.nintendo.net, https://*.npln.nintendo.net {
+	import nintendo_tls_cert
+	handle {
+		reverse_proxy host:5081 {
+			transport http {
+				versions h2c
+			}
+			flush_interval -1
+		}
+	}
+}
+
+https://t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net:7575, https://*.t.npln.srv.nintendo.net:7575, https://*.lp1.t.npln.srv.nintendo.net:7575, https://*.npln.srv.nintendo.net:7575, https://gamesync.npln.nintendo.net:7575, https://*.npln.nintendo.net:7575 {
+	import nintendo_tls_cert
+	handle {
+		reverse_proxy host:5082 {
+			transport http {
+				versions h2c
+			}
+			flush_interval -1
+		}
+	}
 }
 
 # Обратный прокси RunX.
@@ -103,8 +135,8 @@
 		reverse_proxy host:5080
 	}
 
-	# Сервер NPLN для Splatoon 3: gRPC по HTTP/2. Игра называет именем сервера свой тенант Nintendo,
-	# сертификат для соединения подбирается запасным именем. Хост принимает HTTP/2 без шифрования.
+	# Сервер NPLN: gRPC по HTTP/2 для имени RunX. Соединения игры с именами Nintendo принимают
+	# именные сайты с сертификатом RunX выше. Хост принимает HTTP/2 без шифрования.
 	# Долговременные потоки не буферизуются.
 	# Маска имени в Caddy закрывает ровно одну метку, поэтому имя тенанта записано точно.
 	@npln host t-dce9377b-lp1.lp1.t.npln.srv.nintendo.net *.t.npln.srv.nintendo.net gamesync.npln.nintendo.net *.npln.nintendo.net {$RUNX_DOMAIN}
@@ -120,8 +152,8 @@
 	respond 404
 }
 
-# Служба сессий NPLN: игра подключается к ней отдельным соединением по адресу и порту из документа
-# сессии, а именем сервера называет тенант Nintendo или имя RunX. Тот же gRPC по HTTP/2.
+# Служба сессий NPLN для имени RunX: тот же gRPC по HTTP/2. Соединения игры с именами Nintendo
+# принимает именной сайт выше.
 # Схема указана явно: адрес без схемы на нестандартном порту поднимается без TLS.
 # Маска имени в Caddy закрывает ровно одну метку, поэтому имена тенанта перечислены точно.
 https://:7575 {
