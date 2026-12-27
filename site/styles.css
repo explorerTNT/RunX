@@ -539,16 +539,23 @@ button {
 .nav {
   display: flex;
   flex: 1 1 auto;
+  min-width: 0;
   justify-content: flex-end;
   margin: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav__link {
   display: inline-block;
-  padding: 8px 10px;
+  padding: 8px;
   border-radius: 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
@@ -570,7 +577,7 @@ button {
   display: inline-flex;
   flex: none;
   align-items: center;
-  margin: 0 8px;
+  margin: 0 6px;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -581,7 +588,7 @@ button {
 }
 
 .lang__sep {
-  margin: 0 8px;
+  margin: 0 6px;
   color: var(--muted-2);
 }
 
@@ -597,12 +604,13 @@ button {
 
 .header__register {
   flex: none;
-  margin: 8px 8px 8px 0;
+  margin: 8px;
   text-decoration: none;
 }
 
-/* До этой ширины меню не помещается в одну строку с остальным и переходит во вторую. */
-@media (max-width: 1179px) {
+/* До этой ширины всё не помещается в одну строку: меню переходит во вторую,
+   а название, язык и регистрация остаются в первой. */
+@media (max-width: 1199px) {
   html {
     scroll-padding-top: 116px;
   }
@@ -617,21 +625,26 @@ button {
     justify-content: flex-start;
     margin: 2px 0 0;
     padding: 2px 0 8px;
-    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
   }
 
-  .nav::-webkit-scrollbar {
-    display: none;
+  .nav__link {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .lang {
+    order: 1;
+    margin-left: auto;
   }
 
   .header__register {
-    margin-left: auto;
+    order: 2;
   }
 }
 
-/* На телефоне переключатель языка встаёт в строку меню, меню листается по горизонтали. */
+/* На телефоне регистрация остаётся рядом с названием, во второй строке рядом стоят
+   переключатель языка и меню, которое листается по горизонтали. */
 @media (max-width: 600px) {
   .header__inner {
     padding-top: 6px;
@@ -642,15 +655,14 @@ button {
   }
 
   .lang {
-    order: 3;
     flex: 0 0 auto;
-    margin: 0 0 10px;
+    margin: 0 8px 10px;
   }
 
   .nav {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0 0 10px -10px;
+    order: 4;
+    flex: 1 1 0;
+    margin: 0 0 10px -8px;
     padding: 0;
   }
 
